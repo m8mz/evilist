@@ -1,6 +1,6 @@
 # 0004 — Three.js, lighting, bloom, glow and smoke inside the journey
 
-- **Status:** Accepted
+- **Status:** Superseded by [0005](0005-journey-slideshow.md)
 - **Date:** 2026-09-25
 - **Decider:** Marcus Hancock-Gaillard
 - **Amends:** [0002](0002-axiom-design-system.md) (Motion, Elevation, Imagery, Budgets) and

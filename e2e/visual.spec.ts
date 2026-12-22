@@ -1,29 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
-import { HEADER_PX } from "./constants";
-
-/** Forces `detectTier`'s reading of the device by stubbing the two Navigator properties it checks,
- *  before any of the page's own scripts run. Duplicated from `e2e/journey.spec.ts`: `constants.ts`
- *  holds only plain values, not helpers. */
-const forceTier = (page: Page, tier: "mid" | "high") =>
-  page.addInitScript((t) => {
-    const cores = t === "high" ? 8 : 4;
-    Object.defineProperty(navigator, "hardwareConcurrency", { get: () => cores });
-    Object.defineProperty(navigator, "deviceMemory", { get: () => 8 });
-  }, tier);
-
-/** Scrolls the journey to rank `i`'s centre (of seven), instantly. */
-const scrollToRank = (page: Page, i: number) =>
-  page.evaluate(
-    ({ i, header }) => {
-      const el = document.querySelector<HTMLElement>("[data-deck]")!;
-      const top = el.getBoundingClientRect().top + scrollY - header;
-      scrollTo({
-        top: top + (el.offsetHeight - innerHeight + header) * ((i + 0.5) / 7),
-        behavior: "instant",
-      });
-    },
-    { i, header: HEADER_PX },
-  );
+import { test, expect } from "@playwright/test";
 
 // Visual regression baselines. Tagged @visual: run locally with `pnpm test:visual`
 // (baselines are macOS renders; CI on Linux renders fonts differently, so CI skips these).
@@ -110,37 +85,37 @@ test.describe("visual regression @visual", () => {
     ["s-plus", 6],
   ] as const) {
     test(`journey rank ${rank.toUpperCase()}`, async ({ page }) => {
-      await forceTier(page, "high");
-      await page.goto("/?deck-freeze=2026-09-25");
-      await scrollToRank(page, index);
-      await expect(page.locator("[data-deck]")).toHaveAttribute("data-deck-ready", "", {
-        timeout: 20_000,
-      });
-      await expect(page.locator("[data-deck]")).toHaveAttribute(
-        "data-deck-rank",
-        rank === "s-plus" ? "S+" : rank.toUpperCase(),
-      );
-      await expect(page).toHaveScreenshot(`journey-rank-${rank}.png`, {
+      await page.goto("/");
+      await page.evaluate(() => document.fonts.ready);
+      const show = page.locator("[data-show]");
+      await show.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await expect(show).toHaveAttribute("data-live", "");
+      await page.locator("[data-show-pick]").nth(index).click();
+      await expect(show).toHaveAttribute("data-active", String(index));
+      const slide = page.locator("[data-slide]").nth(index);
+      await expect
+        .poll(() =>
+          slide
+            .locator("img")
+            .evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0),
+        )
+        .toBe(true);
+      // The row has stopped moving once the card is centred.
+      await expect
+        .poll(() =>
+          slide.evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            return Math.abs(box.left + box.width / 2 - document.documentElement.clientWidth / 2);
+          }),
+        )
+        .toBeLessThan(1);
+      await page.mouse.move(0, 0);
+      await expect(show).toHaveScreenshot(`journey-rank-${rank}.png`, {
         animations: "disabled",
+        mask: [slide.locator(".card__stats")], // tenure and XP move with the calendar
         maxDiffPixelRatio: 0.01,
         threshold: 0.02,
       });
     });
   }
-
-  // The frozen S → S+ midpoint: the arriving S+ card draws over the leaving S card, and no chip,
-  // frame or seam of another card crosses its face (the render bands, deck-cards.ts).
-  test("journey mid-transition S to S+", async ({ page }) => {
-    await forceTier(page, "high");
-    await page.goto("/?deck-freeze=2026-09-25&deck-k=0.5");
-    await scrollToRank(page, 6);
-    const deck = page.locator("[data-deck]");
-    await expect(deck).toHaveAttribute("data-deck-ready", "", { timeout: 20_000 });
-    await expect(deck).toHaveAttribute("data-deck-phase", /^(pulling|leaving)$/);
-    await expect(page).toHaveScreenshot("journey-mid-transition.png", {
-      animations: "disabled",
-      maxDiffPixelRatio: 0.01,
-      threshold: 0.02,
-    });
-  });
 });

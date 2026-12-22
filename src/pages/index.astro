@@ -2,7 +2,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Section from "../components/ui/Section.astro";
 import Hero from "../components/home/Hero.astro";
-import Journey from "../components/journey/Journey.astro";
+import Slideshow from "../components/journey/Slideshow.astro";
 import Skills from "../components/home/Skills.astro";
 import Work from "../components/home/Work.astro";
 import ParallaxBand from "../components/home/ParallaxBand.astro";
@@ -21,10 +21,9 @@ const decade = capitalise(decadePhrase(years));
   <Section tone="void" prompt="journey" id="journey" aria-labelledby="journey-title">
     <h2 id="journey-title">From E-rank to S+ rank</h2>
     <p class="lede">
-      {decade}, seven ranks: from answering support calls to architecting two datacenters. Scroll,
-      or pick a rank.
+      {decade}, seven ranks: from answering support calls to architecting two datacenters.
     </p>
-    <Journey slot="bleed" />
+    <Slideshow slot="bleed" />
   </Section>
 
   <Section prompt="stack" id="skills" aria-labelledby="skills-title">

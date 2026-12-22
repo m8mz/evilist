@@ -509,3 +509,35 @@ aura from it (`auraMask`, `writeAuraMask`): threshold the silhouette at 128, dil
 `rim` (0.025) of the 400 px width, subtract the figure, blur. `node scripts/aura-mask.mjs
 <id>|--all` re-derives the aura from the committed silhouette alone, for re-tuning `rim` without a
 new cutout.
+
+## Journey slideshow (2026-12-22)
+
+The character was redesigned for the slideshow (ADR 0005): the same world, outfits and pendant, now
+mixed, with light-brown skin and loose dark curls, a little curlier than wavy. `nano_banana_pro`,
+2K, 2 credits a render. He stays an original character, not a likeness of a real person.
+
+**The look:** three options, 3:2. Marcus picked option 1, `977b045f-3dd0-406f-aec2-a2c396be9f35`
+(loose curls, clean-shaven). Not used: `90c0ae2f-7255-44bd-83cd-e33967cba364` (fade and beard),
+`2e9025a4-802e-4ec0-9dd3-3364e90e5e5c` (longer curls, stubble).
+
+**The seven ranks:** 4:5, waist-up on flat graphite, then `remove_background`, then
+`node scripts/import-rank.mjs <cutout> <stage-id>` into `src/images/ranks/`. Each prompt takes the
+identity from one reference image and the outfit and pose from the old rank portrait, with this
+identity block:
+
+> the same man, same face, same warm light-brown skin, same thick brows, same full lips,
+> clean-shaven, same dark brown loose S-shaped curls with volume on top and a few curls on the
+> forehead
+
+| Rank | Stage id                | Render                                 | Cut-out                                |
+| ---- | ----------------------- | -------------------------------------- | -------------------------------------- |
+| E    | `t1-support`            | `ad626206-4874-442b-be38-351a7d583315` | `1a0d432d-a0e9-4783-987f-9fe776170038` |
+| D    | `web-concierge`         | `623c1fd9-d5e2-4e6b-b320-ea52becf8e60` | `d65b82c8-808b-45e8-b9da-b22b719cc6f4` |
+| C    | `professional-services` | `ca594d48-dfe2-4949-bbb5-643e3dbfe9b2` | `cf319ae5-89c2-4708-a2f9-d023c121f90b` |
+| B    | `t3-support`            | `f097afbc-0bde-4a8a-b49f-fc57f766de14` | `a6492516-71a8-4c68-a3aa-6b46e4b80dcb` |
+| A    | `sysadmin`              | `13a3b3e4-7278-4cf8-83c0-08a7779db78f` | `352eba35-9cc2-4f26-84b4-ad0cc6f30d3e` |
+| S    | `linux-engineer`        | `834440b8-8e72-4012-86aa-b30c10d6f3ac` | `b0779b51-c14c-4c43-a7a1-0454b5a1d060` |
+| S+   | `systems-architect`     | `43d463c7-7152-47ee-9975-d2f2017ee5ba` | `e0ed5a45-ccb7-4c57-b253-cbca5fa78486` |
+
+Redone: D `6ed434ca…` was already as muscular as B; A `aca610b5…` had grey eyes. The flames and eye
+glow are not in the renders: `Energy.astro` draws them as SVG.

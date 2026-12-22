@@ -1,0 +1,190 @@
+---
+// Violet energy as SVG flames, in the portrait's own coordinates (805 × 1000). The back layer rises
+// behind the cut-out; the front layer licks the coat and lights the eyes. S gets the low flames,
+// S+ the full set. Gradients and violet are allowed only here (ADR 0003, ADR 0005).
+import type { RankArt } from "../../data/ranks";
+
+interface Props {
+  layer: "back" | "front";
+  energy: NonNullable<RankArt["energy"]>;
+}
+const { layer, energy } = Astro.props;
+const full = energy.level === "full";
+/** Gradient ids are document-wide, and two cards carry energy. */
+const id = (name: string) => `energy-${energy.level}-${name}`;
+
+/** One flame: an S-curved ribbon from a base point up to a tip that leans, then hooks back. */
+const tongue = (x: number, y: number, h: number, w: number, lean: number) => {
+  const tip = `${x + lean} ${y - h}`;
+  return (
+    `M${x - w / 2} ${y}` +
+    `C${x - w * 0.9} ${y - h * 0.28} ${x + w * 0.35 - lean} ${y - h * 0.42} ${x - lean * 0.35 - w * 0.12} ${y - h * 0.62}` +
+    `C${x - lean * 0.7 - w * 0.2} ${y - h * 0.78} ${x + lean * 0.2} ${y - h * 0.9} ${tip}` +
+    `C${x + lean * 0.75} ${y - h * 0.84} ${x + w * 0.35 - lean * 0.2} ${y - h * 0.76} ${x + w * 0.3} ${y - h * 0.58}` +
+    `C${x + w * 0.35 + lean * 0.2} ${y - h * 0.4} ${x + w * 1.05} ${y - h * 0.3} ${x + w / 2} ${y}Z`
+  );
+};
+
+/** Mirrors the left side's flames to the right with a little drift, so the two sides differ. */
+type Flame = [number, number, number, number, number];
+const both = (flames: Flame[]): Flame[] =>
+  flames.flatMap(([x, y, h, w, lean], i): Flame[] => [
+    [x, y, h, w, lean],
+    [805 - x + (i % 2 ? 14 : -10), y - 12, h * (i % 2 ? 0.9 : 1.08), w, -lean * 1.1],
+  ]);
+
+const deep = both(
+  full
+    ? [
+        [-60, 900, 520, 130, 46],
+        [20, 800, 560, 140, -40],
+        [120, 690, 560, 130, 52],
+        [215, 620, 430, 110, -36],
+      ]
+    : [
+        [20, 860, 300, 110, -30],
+        [110, 740, 260, 100, 34],
+      ],
+);
+const mid = both(
+  full
+    ? [
+        [-20, 840, 400, 74, -34],
+        [70, 730, 420, 78, 38],
+        [165, 640, 400, 70, -34],
+        [250, 580, 260, 56, 26],
+      ]
+    : [
+        [60, 790, 220, 56, 26],
+        [165, 680, 180, 48, -22],
+      ],
+);
+const pale = both(
+  full
+    ? [
+        [44, 690, 210, 24, 22],
+        [112, 620, 250, 26, -24],
+        [196, 585, 200, 22, 20],
+      ]
+    : [],
+);
+const front = both(
+  full
+    ? [
+        [30, 1030, 330, 80, 30],
+        [120, 1030, 220, 60, -24],
+        [215, 1030, 150, 46, 18],
+      ]
+    : [],
+);
+---
+
+<svg
+  class={`energy energy--${layer}`}
+  data-energy={energy.level}
+  viewBox="0 0 805 1000"
+  aria-hidden="true"
+>
+  {layer === "back" ? (
+    <Fragment>
+      <defs>
+        {[
+          ["deep", "#4a22a0"],
+          ["mid", "#7a48e0"],
+          ["pale", "#d5c4ff"],
+        ].map(([name, color]) => (
+          <linearGradient id={id(name!)} x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color={color} stop-opacity="0.85" />
+            <stop offset="0.55" stop-color={color} stop-opacity="0.6" />
+            <stop offset="1" stop-color={color} stop-opacity="0" />
+          </linearGradient>
+        ))}
+      </defs>
+      <g fill={`url(#${id("deep")})`}>
+        {deep.map((f) => (
+          <path d={tongue(...f)} />
+        ))}
+      </g>
+      <g fill={`url(#${id("mid")})`}>
+        {mid.map((f) => (
+          <path d={tongue(...f)} />
+        ))}
+      </g>
+      <g fill={`url(#${id("pale")})`}>
+        {pale.map((f) => (
+          <path d={tongue(...f)} />
+        ))}
+      </g>
+    </Fragment>
+  ) : (
+    <Fragment>
+      <defs>
+        <radialGradient id={id("eyes")}>
+          <stop offset="0" stop-color="#e6ddff" stop-opacity="0.95" />
+          <stop offset="0.35" stop-color="#9d7cf0" stop-opacity="0.55" />
+          <stop offset="1" stop-color="#7040d2" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id={id("front")} x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#7040d2" stop-opacity="0.7" />
+          <stop offset="1" stop-color="#9d7cf0" stop-opacity="0" />
+        </linearGradient>
+      </defs>
+      <g fill={`url(#${id("front")})`}>
+        {front.map((f) => (
+          <path d={tongue(...f)} />
+        ))}
+      </g>
+      <g class="eyes" fill={`url(#${id("eyes")})`}>
+        {energy.eyes.map(([x, y]) => (
+          <ellipse cx={x} cy={y} rx="62" ry="30" />
+        ))}
+      </g>
+    </Fragment>
+  )}
+</svg>
+
+<style>
+  .energy {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible; /* the window clips it, so the flames can spread past the portrait */
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .energy path {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: lick 1.9s ease-in-out infinite alternate;
+    }
+    .energy path:nth-child(2n) {
+      animation-duration: 2.4s;
+      animation-delay: -1.1s;
+    }
+    .energy path:nth-child(3n) {
+      animation-duration: 1.6s;
+      animation-delay: -0.6s;
+    }
+    .eyes {
+      animation: glow 2.6s ease-in-out infinite alternate;
+    }
+  }
+
+  @keyframes lick {
+    from {
+      transform: scale(1.08, 0.72) skewX(5deg);
+      opacity: 0.65;
+    }
+    to {
+      transform: scale(0.94, 1.08) skewX(-5deg);
+      opacity: 1;
+    }
+  }
+  @keyframes glow {
+    from {
+      opacity: 0.45;
+    }
+  }
+</style>

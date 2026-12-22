@@ -1,0 +1,524 @@
+---
+// The journey: seven rank cards in a left-to-right slideshow
+// (docs/superpowers/specs/2026-12-22-journey-slideshow-design.md, ADR 0005). One list of real HTML in
+// a native scroll-snap row; src/scripts/slideshow.ts picks the active card. The page's vertical
+// scroll is never held. Without JavaScript the row still scrolls and every line is visible.
+import { Image } from "astro:assets";
+import RankChip from "../ui/RankChip.astro";
+import Energy from "./Energy.astro";
+import { acquired, career, formatRange, tenure, xp, xpBlocks } from "../../data/career";
+import { rankArt, rankPortrait } from "../../data/ranks";
+
+interface Props {
+  /** Tenure and XP are computed against this date; the build date by default. */
+  now?: Date;
+}
+
+const { now = new Date() } = Astro.props;
+const cards = career.map((stage) => {
+  const art = rankArt.find((a) => a.id === stage.id);
+  if (!art) throw new Error(`No rank art for ${stage.id}`);
+  const share = xp(stage, now);
+  return { stage, art, share, blocks: xpBlocks(share), title: stage.shortTitle ?? stage.title };
+});
+---
+
+<div
+  class="show"
+  data-show
+  role="group"
+  aria-roledescription="carousel"
+  aria-labelledby="journey-title"
+>
+  <ol class="show__track" data-show-track role="list" tabindex="0" aria-label="Career ranks">
+    {cards.map(({ stage, art, share, blocks, title }, i) => (
+      <li class:list={["slide", { "is-active": i === 0 }]} data-slide={stage.id}>
+        <article class="card" data-card>
+          <div class="card__window">
+            <div class="card__art">
+              {art.energy && <Energy layer="back" energy={art.energy} />}
+              <Image
+                class="card__portrait"
+                src={rankPortrait(stage.id)}
+                alt={`Illustration: ${art.subject}`}
+                widths={[400, 800]}
+                sizes="24rem"
+                loading="lazy"
+              />
+              {art.energy && <Energy layer="front" energy={art.energy} />}
+            </div>
+          </div>
+          <div class="card__body">
+            <div class="line card__head">
+              <RankChip rank={stage.rankLabel} />
+              <span class="card__dates">{formatRange(stage.start, stage.end)}</span>
+            </div>
+            <h3 class="line card__title">{title}</h3>
+            <p class="line card__org">{stage.org}</p>
+            <p class="line card__summary">{stage.summary}</p>
+            <ul class="line card__skills" role="list" aria-label="Skills acquired">
+              {acquired(stage).map((skill) => (
+                <li>{skill}</li>
+              ))}
+            </ul>
+            <dl class="line card__stats">
+              <dt>xp</dt>
+              <dd>
+                <span class="xp" aria-hidden="true">
+                  {Array.from({ length: 10 }, (_, n) => (
+                    <span class:list={["xp__block", { "is-lit": n < blocks }]} />
+                  ))}
+                </span>
+                {Math.round(share * 100)}%
+              </dd>
+              <dt>tenure</dt>
+              <dd>{tenure(stage, now)}</dd>
+            </dl>
+            <p class="line card__log">“{stage.log}”</p>
+          </div>
+        </article>
+      </li>
+    ))}
+  </ol>
+
+  <div class="show__controls">
+    <button
+      type="button"
+      class="arrow arrow--prev"
+      data-show-prev
+      aria-label="Previous rank"
+      aria-disabled="true"
+    >
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"></path>
+      </svg>
+    </button>
+    <div class="show__ranks" role="group" aria-label="Go to rank">
+      {cards.map(({ stage, title }, i) => (
+        <button
+          type="button"
+          class="pick"
+          data-show-pick
+          aria-current={i === 0 ? "true" : undefined}
+          aria-label={`Rank ${stage.rankLabel}, ${title}`}
+        >
+          <RankChip rank={stage.rankLabel} size="sm" />
+        </button>
+      ))}
+    </div>
+    <button type="button" class="arrow arrow--next" data-show-next aria-label="Next rank">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"></path>
+      </svg>
+    </button>
+  </div>
+  <p class="visually-hidden" data-show-live aria-live="polite"></p>
+</div>
+
+<script>
+  import { initSlideshow } from "../../scripts/slideshow";
+  for (const root of document.querySelectorAll<HTMLElement>("[data-show]")) initSlideshow(root);
+</script>
+
+<style>
+  .show {
+    --slide: min(62rem, 100vw - 2 * var(--gutter));
+    --inset: 8px;
+    --lead: 3.25rem; /* the chips above the card, below 60rem */
+    --window: clamp(13rem, 34svh, 21rem);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin-top: 1.5rem;
+  }
+
+  .show__track {
+    position: relative; /* offsetLeft is measured from here */
+    display: flex;
+    align-items: flex-start; /* stacked cards take their own height */
+    gap: 1rem;
+    margin: 0;
+    padding: 0.5rem calc((100% - var(--slide)) / 2);
+    list-style: none;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+  }
+
+  .slide {
+    flex: 0 0 var(--slide);
+    display: grid;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+    perspective: 1400px;
+  }
+
+  .card {
+    --rx: 0deg; /* the tilt, set by the script */
+    --ry: 0deg;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    border: 1px solid var(--color-iron);
+    border-radius: var(--radius);
+    background: var(--color-carbon);
+    overflow: hidden;
+  }
+
+  .card__window {
+    position: relative;
+    height: var(--window);
+    overflow: hidden;
+    background: var(--color-graphite);
+  }
+
+  .card__art {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: calc(var(--window) * 1.05);
+    aspect-ratio: 4 / 5;
+    translate: -50% 0;
+  }
+
+  .card__portrait {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1.25rem;
+  }
+
+  .card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .card__dates,
+  .card__org {
+    color: var(--color-ash);
+  }
+
+  .card__title {
+    font-size: var(--text-heading);
+  }
+
+  .card__org {
+    margin-top: -0.5rem;
+  }
+
+  .card__skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .card__skills li {
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--color-slate);
+    border-radius: var(--radius);
+    color: var(--color-fog);
+    font-size: var(--text-caption);
+  }
+
+  .card__stats {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 1.25rem;
+  }
+
+  .card__stats dt {
+    color: var(--color-ash);
+  }
+
+  .card__stats dd {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .xp {
+    display: flex;
+    gap: 3px;
+  }
+
+  .xp__block {
+    width: 8px;
+    height: 14px;
+    background: var(--color-slate);
+  }
+
+  .xp__block.is-lit {
+    background: var(--color-ember);
+  }
+
+  .card__log {
+    display: none;
+    color: var(--color-fog);
+    font-style: italic;
+  }
+
+  /* ---------- Controls ---------- */
+  .show__controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    order: -1;
+    height: var(--lead);
+    padding-inline: var(--gutter);
+  }
+
+  .show__ranks {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
+    max-width: 26rem;
+  }
+
+  .arrow,
+  .pick {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-paper);
+    cursor: pointer;
+  }
+
+  .arrow {
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--color-slate);
+    border-radius: var(--radius);
+    background: var(--color-graphite);
+  }
+
+  /* On the card's edges, level with the portrait's middle, so the card stays in view. */
+  .arrow {
+    position: absolute;
+    top: calc(var(--lead) + 0.5rem + var(--window) / 2 - 24px);
+    left: calc(50% - var(--slide) / 2 + var(--inset));
+    z-index: 1;
+  }
+
+  .arrow--next {
+    left: calc(50% + var(--slide) / 2 - 48px - var(--inset));
+  }
+
+  .arrow:hover {
+    border-color: var(--color-paper);
+  }
+
+  .arrow[aria-disabled="true"] {
+    border-color: var(--color-iron);
+    color: var(--color-slate);
+    cursor: default;
+  }
+
+  .pick:not([aria-current]) :global(.rank-chip) {
+    border-color: var(--color-iron);
+    background: var(--color-graphite);
+    color: var(--color-ash);
+  }
+
+  .pick[aria-current] :global(.rank-chip) {
+    border-color: var(--color-paper);
+  }
+
+  /* Seven chips must fit a 390 px phone. */
+  @media (max-width: 39.99rem) {
+    .pick :global(.rank-chip) {
+      padding-inline: 0.25rem;
+    }
+  }
+
+  @media (max-width: 22.49rem) {
+    .pick {
+      min-width: 0;
+    }
+
+    .pick :global(.rank-chip) {
+      padding-inline: 0;
+    }
+  }
+
+  @media (scripting: none) {
+    .show__controls {
+      display: none;
+    }
+  }
+
+  /* ---------- Desktop: portrait beside the stats, arrows on the card's edges ---------- */
+  @media (min-width: 60rem) {
+    .show {
+      --slide: min(60rem, 100vw - 9rem);
+      --window: 30rem;
+      --inset: -24px;
+      --lead: 0rem;
+    }
+
+    .show__track {
+      align-items: stretch;
+      gap: 2.5rem;
+    }
+
+    .show__controls {
+      order: 0;
+      height: auto;
+      margin-top: 0.75rem;
+    }
+
+    .show__ranks {
+      flex: none;
+      gap: 0.25rem;
+    }
+
+    .card {
+      grid-template: 1fr / 24rem 1fr;
+    }
+
+    .card__window {
+      height: auto;
+      min-height: var(--window);
+    }
+
+    .card__art {
+      width: 24rem;
+    }
+
+    .card__body {
+      justify-content: center;
+      gap: 1rem;
+      padding: 2rem 2.5rem;
+    }
+
+    .card__title {
+      font-size: var(--text-heading-lg);
+    }
+
+    .card__log {
+      display: block;
+    }
+  }
+
+  /* ---------- Motion: the card turns to face you, then its lines print and the XP fills ---------- */
+  @media (scripting: enabled) {
+    .show__track {
+      scrollbar-width: none; /* the arrows and chips say there is more */
+    }
+  }
+
+  /* [data-ready] is the script's: if it never runs, every card and line is simply visible. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-ready] .card {
+      opacity: 0.35;
+      transform: rotateY(-32deg) scale(0.92);
+      transition:
+        transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        opacity 320ms ease-out;
+    }
+
+    [data-ready] .is-before .card {
+      transform: rotateY(32deg) scale(0.92);
+    }
+
+    [data-ready] .is-active .card {
+      opacity: 1;
+      transform: rotateX(var(--rx)) rotateY(var(--ry));
+    }
+
+    [data-ready] .slide:not(.is-active) {
+      cursor: pointer;
+    }
+
+    [data-ready] .line {
+      opacity: 0;
+    }
+
+    [data-ready] .xp__block.is-lit {
+      transform: scaleY(0);
+      transform-origin: bottom;
+    }
+
+    [data-live] .is-active .line {
+      opacity: 1;
+      transition: opacity 90ms steps(2, end);
+    }
+
+    [data-live] .is-active .xp__block.is-lit {
+      transform: none;
+      transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    [data-live] .is-active .line:nth-child(1) {
+      transition-delay: 140ms;
+    }
+    [data-live] .is-active .line:nth-child(2) {
+      transition-delay: 190ms;
+    }
+    [data-live] .is-active .line:nth-child(3) {
+      transition-delay: 240ms;
+    }
+    [data-live] .is-active .line:nth-child(4) {
+      transition-delay: 290ms;
+    }
+    [data-live] .is-active .line:nth-child(5) {
+      transition-delay: 340ms;
+    }
+    [data-live] .is-active .line:nth-child(6) {
+      transition-delay: 390ms;
+    }
+    [data-live] .is-active .line:nth-child(7) {
+      transition-delay: 440ms;
+    }
+    [data-live] .is-active .xp__block:nth-child(1) {
+      transition-delay: 420ms;
+    }
+    [data-live] .is-active .xp__block:nth-child(2) {
+      transition-delay: 450ms;
+    }
+    [data-live] .is-active .xp__block:nth-child(3) {
+      transition-delay: 480ms;
+    }
+    [data-live] .is-active .xp__block:nth-child(4) {
+      transition-delay: 510ms;
+    }
+    [data-live] .is-active .xp__block:nth-child(5) {
+      transition-delay: 540ms;
+    }
+    [data-live] .is-active .xp__block:nth-child(6) {
+      transition-delay: 570ms;
+    }
+    [data-live] .is-active .xp__block:nth-child(7) {
+      transition-delay: 600ms;
+    }
+    [data-live] .is-active .xp__block:nth-child(8) {
+      transition-delay: 630ms;
+    }
+    [data-live] .is-active .xp__block:nth-child(9) {
+      transition-delay: 660ms;
+    }
+    [data-live] .is-active .xp__block:nth-child(10) {
+      transition-delay: 690ms;
+    }
+
+    /* The energy only runs while its card is up. */
+    .slide:not(.is-active) :global(.energy *) {
+      animation-play-state: paused;
+    }
+  }
+</style>

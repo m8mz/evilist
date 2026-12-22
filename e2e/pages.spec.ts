@@ -11,11 +11,12 @@ const TITLES = [
   "Sr. Systems Architect and Director of IT Operations",
 ];
 
-test("home shows the seven-rank timeline in order", async ({ page }) => {
+test("home shows the seven ranks in order", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#journey-title")).toHaveText("From E-rank to S+ rank");
-  const titles = page.locator("#journey .timeline__title");
-  await expect(titles).toHaveText(TITLES);
+  await expect(page.locator("#journey .card__title")).toHaveText(
+    career.map((stage) => stage.shortTitle ?? stage.title),
+  );
   await expect(page.locator("#journey [role=img]").first()).toHaveAttribute("aria-label", "Rank E");
 });
 
