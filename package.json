@@ -20,9 +20,7 @@
     "build:pdf": "astro build && node scripts/build-resume-pdf.mjs",
     "build:og": "astro build && node scripts/build-og.mjs",
     "size": "node scripts/check-bundle-size.mjs",
-    "test:visual": "playwright test --grep @visual",
-    "tear:deck": "node scripts/deck-tear.mjs",
-    "perf:deck": "node scripts/deck-perf.mjs"
+    "test:visual": "playwright test --grep @visual"
   },
   "dependencies": {
     "@astrojs/mdx": "8.2.0",
@@ -35,13 +33,11 @@
     "motion": "15.0.3",
     "sharp": "0.35.6",
     "tailwindcss": "4.3.5",
-    "three": "0.186.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@playwright/test": "1.66.1",
-    "@types/three": "0.186.0",
     "prettier": "3.10.3",
     "prettier-plugin-astro": "1.1.2",
     "prettier-plugin-tailwindcss": "0.8.1",

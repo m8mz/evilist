@@ -17,9 +17,16 @@ const GONE = [
   "src/data/avatarRig.ts",
   "src/data/journeyArt.ts",
   "src/images/journey",
+  // The WebGL card deck (ADR 0005).
+  "src/scripts/deck",
+  "src/images/deck",
+  "art/deck",
+  "src/data/deck.ts",
+  "src/components/journey/Journey.astro",
+  "src/components/journey/JourneyTimeline.astro",
 ];
 const NAMES =
-  /scene\.svg|art\/journey|build-scene|trace-vector|trace-mark|render-rank-stills|import-still|import-art|register-outfit|preview-rig|avatar-rig|avatarRig|journeyArt|stageArt|potrace/;
+  /scene\.svg|art\/journey|build-scene|trace-vector|trace-mark|render-rank-stills|import-still|import-art|register-outfit|preview-rig|avatar-rig|avatarRig|journeyArt|stageArt|potrace|scripts\/deck|images\/deck|deckImages|JourneyTimeline|import-portrait|aura-mask|from "three/;
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -30,7 +37,7 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-describe("the vector journey pipeline stays retired (deck spec §14)", () => {
+describe("the vector and WebGL journeys stay retired (ADR 0005)", () => {
   it("keeps every deleted path deleted", () => {
     for (const p of GONE) expect(existsSync(p), p).toBe(false);
   });
@@ -41,12 +48,14 @@ describe("the vector journey pipeline stays retired (deck spec §14)", () => {
       expect(readFileSync(f, "utf8")).not.toMatch(NAMES);
     }
   });
-  it("no longer depends on potrace", () => {
+  it("no longer depends on potrace or three", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf8")) as {
       devDependencies?: Record<string, string>;
       dependencies?: Record<string, string>;
     };
     expect(pkg.devDependencies?.potrace).toBeUndefined();
     expect(pkg.dependencies?.potrace).toBeUndefined();
+    expect(pkg.dependencies?.three).toBeUndefined();
+    expect(pkg.devDependencies?.["@types/three"]).toBeUndefined();
   });
 });

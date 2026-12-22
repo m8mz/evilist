@@ -10,7 +10,6 @@ import {
   tenure,
   xp,
   xpBlocks,
-  setNumber,
   acquired,
   type Activity,
 } from "../src/data/career";
@@ -122,7 +121,7 @@ describe("career data", () => {
     expect(concierge.highlights).toContain("Managed 40–60 clients on my own schedule");
   });
 
-  it("gives every stage a one-line log quote under 80 characters (deck spec §4)", () => {
+  it("gives every stage a one-line log quote under 80 characters", () => {
     for (const s of career) {
       expect(typeof s.log, s.id).toBe("string");
       expect(s.log.length, s.id).toBeGreaterThan(10);
@@ -235,13 +234,6 @@ describe("xpBlocks", () => {
     expect(xpBlocks(0)).toBe(0);
     expect(xpBlocks(1.2)).toBe(10);
     expect(xpBlocks(Number.NaN)).toBe(0);
-  });
-});
-
-describe("setNumber", () => {
-  it("numbers the cards EVL-nn/07", () => {
-    expect(setNumber(stage("t1-support"))).toBe("EVL-01/07");
-    expect(setNumber(stage("linux-engineer"))).toBe("EVL-06/07");
   });
 });
 

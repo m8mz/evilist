@@ -79,4 +79,9 @@ describe("Slideshow", () => {
       /window\.scrollTo|scrollIntoView|deltaY\)?;?\s*\n?\s*e\.preventDefault/,
     );
   });
+
+  it("has a real italic to set the quote in", () => {
+    const config = readFileSync("astro.config.ts", "utf8");
+    expect(config).toMatch(/styles:\s*\["normal",\s*"italic"\]/);
+  });
 });

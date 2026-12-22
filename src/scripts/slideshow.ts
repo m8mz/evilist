@@ -2,7 +2,7 @@
 // a native scroll-snap container, so swipes, trackpads and vertical page scrolling stay the
 // browser's. This script picks the active card and drives the arrows, chips and arrow keys.
 
-/** Keeps a target index on the deck, so a click past either end stays put. */
+/** Keeps a target index in range, so a click past either end stays put. */
 export const clampIndex = (i: number, count: number): number => Math.max(0, Math.min(count - 1, i));
 
 /** The index whose resting scroll position is closest to `scrollLeft`. */

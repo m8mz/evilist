@@ -251,7 +251,7 @@ export function currentStage(): CareerStage {
   return career.find((s) => s.end === null) ?? career[career.length - 1];
 }
 
-/* ---------- The journey deck's stats (deck spec §4) ---------- */
+/* ---------- The journey cards' stats ---------- */
 
 /** Months since year 0 of a "yyyy-mm" string. */
 const monthIndex = (yyyyMm: string): number => {
@@ -293,10 +293,6 @@ export function xpBlocks(value: number, total = 10): number {
   if (!Number.isFinite(value)) return 0;
   return Math.min(total, Math.max(0, Math.ceil(value * total)));
 }
-
-/** The card's set number, "EVL-06/07". */
-export const setNumber = (stage: CareerStage): string =>
-  `EVL-${String(stage.rank).padStart(2, "0")}/${String(career.length).padStart(2, "0")}`;
 
 /** The skills the card lists: the first `cap`, then "+N" for the rest. */
 export function acquired(stage: CareerStage, cap = 8): string[] {

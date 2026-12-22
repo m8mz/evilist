@@ -1,5 +1,6 @@
 # Journey card deck — design
 
+- **Superseded** by `2026-12-22-journey-slideshow-design.md` (ADR 0005); the code is deleted.
 - **Date:** 2026-09-25 (revised the same day after Marcus's deep review)
 - **Status:** All phases implemented 2026-09-27 (Plans 0–6: the character, foundations, the stage, energy, phone, the drive and the aura, retirement and perf); ADR 0004 written with Plan 2. §9's lazy bodies: phones paint a card within one rank of the active one or of a transition's target; desktop paints every body during the deal-in, because the deal turns each front toward the camera. `data-deck-mode` (`desktop` | `phone`) joins the state attributes.
 - **Implementation notes (Plan 1 reviews):** the intro clock is an accumulated `elapsed` (no derived speed); a card's `landedAt` persists until it is racked again (`pull <= 0`), never cleared on leaving; the canvas font family is read from `--font-jetbrains` at runtime (the Fonts API registers a hashed name). Where §7 disagrees, these win.
