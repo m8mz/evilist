@@ -85,7 +85,7 @@ test("the resume shows every highlight, and prints only each role's strongest", 
 test("notes list links to readable posts", async ({ page }) => {
   await page.goto("/notes");
   const links = page.locator(".notes h2 a");
-  await expect(links).toHaveCount(2);
+  await expect(links).toHaveCount(3);
   await links.first().click();
   await expect(page.locator("article h1")).toBeVisible();
   await expect(page.locator(".note__meta")).toContainText(/read:\s*\d+ min/);
@@ -96,7 +96,7 @@ test("each note on the list is a case panel with its tags, date and reading time
 }) => {
   await page.goto("/notes");
   const rows = page.locator(".notes .panel--case");
-  await expect(rows).toHaveCount(2);
+  await expect(rows).toHaveCount(3);
   await expect(rows.first().locator(".kv__key")).toHaveText(["date:", "read:"]);
   await expect(rows.first().locator(".kv__value").last()).toHaveText(/^\d+ min$/);
   await expect(page.locator(".notes .tag", { hasText: "career" })).toHaveCount(1);
@@ -190,7 +190,7 @@ test.describe("machine-readable files", () => {
     expect(res.status()).toBe(200);
     const xml = await res.text();
     expect(xml).toContain("<rss");
-    expect(xml.match(/<item>/g)?.length).toBe(2);
+    expect(xml.match(/<item>/g)?.length).toBe(3);
     // Item links use the canonical, slashless URL (no redirect hop for feed readers).
     expect(xml).toContain("<link>https://evilist.io/notes/ten-years-t1-to-architect</link>");
   });

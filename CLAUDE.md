@@ -11,7 +11,7 @@ Astro 7 · TypeScript · Tailwind 4 · Motion · pnpm · self-hosted (rootless P
 >
 > **Journey slideshow done.** Spec: docs/superpowers/specs/2026-12-22-journey-slideshow-design.md; ADR 0005. The journey is an arrow-driven HTML slideshow; the WebGL card deck, the vector scene and Three.js are deleted (the branch `journey-card-deck` keeps the deck). Next is rebuild Phase 7 (container, HAProxy, VPS runbook, release pipeline), on hold until Marcus says development is done.
 
-> **Home page story done** (branch `feat/home-story`). Spec: docs/superpowers/specs/2026-12-22-home-story-design.md. Order: hero, journey, failover drill, work, how I work, stack, off the clock, contact.
+> **Home page story done** (branch `feat/home-story`). Spec: docs/superpowers/specs/2026-12-22-home-story-design.md. Order: hero, journey, failover drill, work, services, how I work, why evilist, stack, off the clock, contact. `src/data/services.ts` holds the client services; `site.availability` is the one line on what Marcus is open to. 99.99% is a **target**: never state it as measured uptime. The "why evilist" tale is a fable: label it as one, and never present invented events as Marcus's life.
 
 ## Commands
 

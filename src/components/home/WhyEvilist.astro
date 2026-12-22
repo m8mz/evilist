@@ -1,0 +1,52 @@
+---
+// Why the site is called evilist: a three-line fable (told in full in the note), then the real reason.
+const fable = [
+  "The hero had to choose: save the city, or save the people waiting at home. The hero chose the city, and got a statue.",
+  "The evilist was given the same choice, and went looking for whoever made the rules.",
+  "Everyone got home that night. Nobody built a statue.",
+];
+---
+
+<h2 id="why-title">Why “evilist”?</h2>
+<div class="fable">
+  {fable.map((line) => (
+    <p>{line}</p>
+  ))}
+</div>
+<p class="why">
+  I've always rooted for the underdog, and in anime that's often the villain. Not for the harm they
+  do, but because they won't quit, and they never trade away the people they care about. That's how
+  I look after the people who count on me.
+</p>
+<p class="why">
+  <a href="/notes/why-evilist">Read the whole story</a>
+</p>
+
+<style>
+  .fable {
+    display: grid;
+    gap: 1.25rem;
+    max-width: 52rem;
+    margin-top: 2rem;
+    font-size: clamp(1.25rem, 1rem + 1.1vw, 1.875rem);
+    line-height: 1.4;
+  }
+
+  .fable p {
+    max-width: none;
+    color: var(--color-ash);
+  }
+
+  .fable p:last-child {
+    color: var(--color-paper);
+  }
+
+  .why {
+    margin-top: 2rem;
+    color: var(--color-fog);
+  }
+
+  .why + .why {
+    margin-top: 1rem;
+  }
+</style>

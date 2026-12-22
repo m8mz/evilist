@@ -8,9 +8,12 @@ export const site = {
   role: "Sr. Systems Architect",
   location: "Mesa, Arizona",
   description:
-    "Marcus Hancock-Gaillard runs the infrastructure behind hundreds of banking websites at 99.99% uptime, and builds the tooling in Go and Python.",
+    "Marcus Hancock-Gaillard runs the infrastructure behind hundreds of banking websites to a 99.99% uptime target, and builds the tooling in Go and Python.",
   pitch:
-    "I run the infrastructure behind hundreds of banking websites at 99.99%: security, compliance, failover, and the automation, end to end. And I build the tooling in Go and Python.",
+    "I run the infrastructure behind hundreds of banking websites to a 99.99% uptime target: security, compliance, failover, and the automation, end to end. And I build the tooling in Go and Python.",
+  /** What Marcus is open to. One line, reused wherever the site invites a message. */
+  availability:
+    "I take on freelance projects, and I'm happy to talk about full-time roles. Remote, or around Phoenix.",
   socials: {
     github: "https://github.com/m8mz",
     linkedin: "https://www.linkedin.com/in/m8mz/",
@@ -25,7 +28,7 @@ export const headline = {
 
 /** The hero's pitch. `phrase` comes from decadePhrase(); site.pitch stays for the resume. */
 export function heroPitch(phrase: string): string {
-  return `${capitalise(phrase)} in Linux infrastructure, self-taught. I run the security, compliance, failover and automation end to end at 99.99%, and I build the tooling in Go and Python.`;
+  return `${capitalise(phrase)} in Linux infrastructure, self-taught. I run the security, compliance, failover and automation end to end, to a 99.99% uptime target, and I build the tooling in Go and Python.`;
 }
 
 /** The header nav, styled to read as root directories (Header.astro prefixes each with "/"). */

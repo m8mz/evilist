@@ -7,9 +7,10 @@ import { site } from "../../data/site";
 <div class="cta">
   <h2 id="cta-title">Everyone starts at E-rank.</h2>
   <p>
-    I did, on a support line in 2016. If you're hiring, or your infrastructure needs someone who
-    came up through every tier of it, tell me about it. I'll reply by email.
+    I did, on a support line in 2016. If your infrastructure needs someone who came up through every
+    tier of it, tell me about it. I'll reply by email.
   </p>
+  <p class="cta__open">{site.availability}</p>
   <div class="cta__actions">
     <Button href="/contact">Send me a message</Button>
     <Button href={site.socials.linkedin} variant="ghost">
@@ -37,6 +38,11 @@ import { site } from "../../data/site";
   .cta > p {
     margin-top: 1rem;
     font-size: var(--text-heading-sm);
+  }
+
+  .cta .cta__open {
+    color: var(--color-fog);
+    font-size: inherit;
   }
 
   .cta__actions {

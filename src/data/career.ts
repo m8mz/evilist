@@ -216,7 +216,7 @@ export const career: readonly CareerStage[] = [
     printHighlights: 5,
     skills: ["HAProxy", "Proxmox", "Ceph", "BGP", "Wazuh", "Go", "Python", "PCI-DSS"],
     activity: "datacenter",
-    log: "99.99 % uptime, two datacenters, BGP failover.",
+    log: "99.99% uptime target, two datacenters, BGP failover.",
   },
 ];
 

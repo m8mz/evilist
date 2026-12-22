@@ -6,6 +6,8 @@ import Slideshow from "../components/journey/Slideshow.astro";
 import Skills from "../components/home/Skills.astro";
 import Work from "../components/home/Work.astro";
 import Failover from "../components/home/Failover.astro";
+import Services from "../components/home/Services.astro";
+import WhyEvilist from "../components/home/WhyEvilist.astro";
 import About from "../components/home/About.astro";
 import OffTheClock from "../components/home/OffTheClock.astro";
 import CTA from "../components/home/CTA.astro";
@@ -38,9 +40,19 @@ const decade = capitalise(decadePhrase(years));
     <Work />
   </Section>
 
-  <Section tone="carbon" prompt="how-i-work" id="about" aria-labelledby="about-title">
+  <Section tone="carbon" prompt="services" id="services" aria-labelledby="services-title">
+    <h2 id="services-title">What I can do for you</h2>
+    <p class="lede">The same work I do every day, on your infrastructure.</p>
+    <Services />
+  </Section>
+
+  <Section prompt="how-i-work" id="about" aria-labelledby="about-title">
     <h2 id="about-title">How I work</h2>
     <About />
+  </Section>
+
+  <Section tone="carbon" prompt="why-evilist" id="why-evilist" aria-labelledby="why-title">
+    <WhyEvilist />
   </Section>
 
   <Section prompt="stack" id="skills" aria-labelledby="skills-title">

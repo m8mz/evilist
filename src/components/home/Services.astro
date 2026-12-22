@@ -1,0 +1,54 @@
+---
+// What a client can hire Marcus for: a plain list, then the way to ask.
+import Button from "../ui/Button.astro";
+import { services } from "../../data/services";
+---
+
+<dl class="services">
+  {services.map((service) => (
+    <div class="services__row">
+      <dt>{service.name}</dt>
+      <dd>{service.does}</dd>
+    </div>
+  ))}
+</dl>
+<p class="services__ask">Something else on Linux? Ask. If it isn't my kind of work, I'll say so.</p>
+<Button href="/contact" variant="ghost">
+  Tell me what you need
+</Button>
+
+<style>
+  .services {
+    margin-top: 2rem;
+  }
+
+  .services__row {
+    display: grid;
+    gap: 0.35rem 3rem;
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--color-slate);
+  }
+
+  @media (min-width: 60rem) {
+    .services__row {
+      grid-template-columns: 22rem minmax(0, 1fr);
+      align-items: baseline;
+    }
+  }
+
+  .services dt {
+    font-size: var(--text-heading-lg);
+  }
+
+  .services dd {
+    margin: 0;
+    color: var(--color-fog);
+  }
+
+  .services__ask {
+    max-width: none;
+    padding-block: 1.25rem 1.5rem;
+    border-top: 1px solid var(--color-slate);
+    color: var(--color-fog);
+  }
+</style>

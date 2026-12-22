@@ -1,7 +1,15 @@
 import { test, expect } from "@playwright/test";
 import { HEADER_PX } from "./constants";
 
-const routes = ["/", "/now", "/resume", "/notes", "/notes/ten-years-t1-to-architect", "/contact"];
+const routes = [
+  "/",
+  "/now",
+  "/resume",
+  "/notes",
+  "/notes/ten-years-t1-to-architect",
+  "/notes/why-evilist",
+  "/contact",
+];
 // Matches the 56rem breakpoint in Header.astro (below it, the nav collapses behind a toggle).
 // Moved up from 45rem 2026-09-25: the wider brand mark and the fifth nav item no longer fit one
 // row with any margin below it.

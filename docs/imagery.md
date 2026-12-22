@@ -546,3 +546,9 @@ His left is the viewer's right.
 
 In the first pass, redone: D `6ed434ca…` was already as muscular as B; A `aca610b5…` had grey eyes. The flames and eye
 glow are not in the renders: `Energy.astro` draws them as SVG.
+
+## Header lettering, brightened (2026-12-22)
+
+`src/images/logo-lettering.webp` was too dim to read on black: dark yellow pixels at partial opacity.
+It is now one flat yellow (`rgb(255 236 0)`, close to the devil's) whose opacity follows the original
+artwork's brightness. The shapes are unchanged, and `evil_logo.webp` keeps the original.

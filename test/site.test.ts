@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { headline, heroPitch } from "../src/data/site";
+import { headline, heroPitch, site } from "../src/data/site";
 
 describe("headline", () => {
   it("tells the career in two sentences that each fit the hero's 24-character lines", () => {
@@ -15,8 +15,11 @@ describe("heroPitch", () => {
     expect(heroPitch("over a decade")).toMatch(/^Over a decade in Linux infrastructure/);
   });
 
-  it("keeps the uptime claim and the Go and Python line", () => {
-    expect(heroPitch("a decade")).toContain("at 99.99%");
+  it("states 99.99% as a target, never as a measured result, and keeps the Go and Python line", () => {
+    expect(heroPitch("a decade")).toContain("to a 99.99% uptime target");
+    for (const text of [site.pitch, site.description]) {
+      expect(text).toContain("99.99% uptime target");
+    }
     expect(heroPitch("a decade")).toMatch(/I build the tooling in Go and Python\.$/);
   });
 });
