@@ -4,6 +4,8 @@ export interface NowData {
   /** Month of the last edit, yyyy-mm. Shown on /now as "updated: 2026-09". */
   updated: string;
   rig: { key: string; value: string }[];
+  /** The rig in one line, for the home page. */
+  rigLine: string;
   playing: string[];
   watching: string[];
   learning: string[];
@@ -21,6 +23,7 @@ export const now: NowData = {
     { key: "board", value: "ASUS TUF Gaming B650E-E WiFi" },
     { key: "case", value: "Montech King 95 Pro, dual chamber" },
   ],
+  rigLine: "The gaming PC runs a Ryzen 7 7800X3D and a Radeon RX 7900 XTX.",
   playing: [
     "Call of Duty",
     "World of Warcraft",

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
-/** Pages that show stills. On "/" that is the rack band and the timeline's stills. */
-const PAGES = ["/", "/now"];
+/** Pages that show stills. */
+const PAGES = ["/now"];
 
 test.beforeEach(({}, info) => {
   test.skip(info.project.name !== "desktop", "rendition sizes do not depend on the device");
@@ -10,17 +10,15 @@ test.beforeEach(({}, info) => {
 test("serves every still rendition, and the img src, under 120 KB", async ({ page, request }) => {
   for (const path of PAGES) {
     await page.goto(path);
-    const urls = await page
-      .locator(".still source, .still img, .parallax source, .parallax img")
-      .evaluateAll((els) =>
-        els.flatMap((el) =>
-          (el.getAttribute("srcset") ?? "")
-            .split(",")
-            .map((candidate) => candidate.trim().split(" ")[0])
-            .filter((url): url is string => Boolean(url))
-            .concat(el.getAttribute("src") ?? []),
-        ),
-      );
+    const urls = await page.locator(".still source, .still img").evaluateAll((els) =>
+      els.flatMap((el) =>
+        (el.getAttribute("srcset") ?? "")
+          .split(",")
+          .map((candidate) => candidate.trim().split(" ")[0])
+          .filter((url): url is string => Boolean(url))
+          .concat(el.getAttribute("src") ?? []),
+      ),
+    );
     expect(urls.length, path).toBeGreaterThan(0);
     for (const url of new Set(urls)) {
       const res = await request.get(url);

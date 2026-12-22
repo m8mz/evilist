@@ -1,0 +1,328 @@
+---
+// "Take down a datacenter": an interactive failover drill. Visitors' traffic enters at one of two
+// datacenters; the button cuts the primary's power and the traffic moves. HTML boxes, SVG lines and
+// dots that move with transforms; scripts/failover.ts plays the steps in data/failover.ts. Without
+// the script the diagram shows normal service and the button stays hidden.
+import Button from "../ui/Button.astro";
+import { atRest, statusText } from "../../data/failover";
+
+const rest = statusText.primary;
+const layers = ["haproxy", "web", "database"];
+const centers = [
+  { id: "dc1", name: "dc-1", role: "primary", status: rest.dc1 },
+  { id: "dc2", name: "dc-2", role: "hot standby", status: rest.dc2 },
+] as const;
+---
+
+<div class="drill" data-failover data-state="primary">
+  <div class="drill__map">
+    <p class="drill__site">
+      <span class="drill__key">site:</span>
+      <span class="drill__online" data-status="site">
+        {rest.site}
+      </span>
+    </p>
+
+    <div class="drill__links" aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path class="drill__link drill__link--dc1" d="M50 0V45H25V100"></path>
+        <path class="drill__link drill__link--dc2" d="M50 0V45H75V100"></path>
+      </svg>
+      {["dc1", "dc2"].map((id) => (
+        <div class={`drill__flow drill__flow--${id}`}>
+          {[0, 1, 2, 3].map(() => (
+            <span class="drill__packet" />
+          ))}
+        </div>
+      ))}
+    </div>
+
+    <div class="drill__centers">
+      {centers.map((dc) => (
+        <div class={`dc dc--${dc.id}`}>
+          <h3 class="dc__name">{dc.name}</h3>
+          <p class="dc__role">{dc.role}</p>
+          <ul class="dc__layers" role="list">
+            {layers.map((layer) => (
+              <li>
+                <span class="dc__led" aria-hidden="true" />
+                {layer}
+              </li>
+            ))}
+          </ul>
+          <p class="dc__status" data-status={dc.id}>
+            {dc.status}
+          </p>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <div class="drill__side">
+    <div class="drill__action">
+      <Button type="button">Take down the primary</Button>
+    </div>
+    <p class="drill__note">A simplified simulation, sped up. Not a real customer's network.</p>
+    <ol class="drill__log" role="log" aria-label="Failover log" data-failover-log>
+      <li>{atRest}</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+  import { initFailover } from "../../scripts/failover";
+  initFailover();
+</script>
+
+<style>
+  .drill {
+    display: grid;
+    gap: 2rem;
+    margin-top: 2.5rem;
+  }
+
+  @media (min-width: 60rem) {
+    .drill {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: 4rem;
+      align-items: center;
+    }
+  }
+
+  /* ---------- The map: the site on top, a line down to each datacenter ---------- */
+  .drill__site {
+    width: fit-content;
+    margin-inline: auto;
+    padding: 0.6rem 1.25rem;
+    border: 1px solid var(--color-slate);
+    border-radius: var(--radius);
+    font-size: var(--text-heading-sm);
+  }
+
+  .drill__key,
+  .dc__role,
+  .drill__note {
+    color: var(--color-ash);
+  }
+
+  /* The longest status, "rerouting", so the box never changes width. */
+  .drill__online {
+    display: inline-block;
+    margin-left: 0.5ch;
+    min-width: 9ch;
+  }
+
+  /* Clipped sideways only: a packet's moving box would otherwise widen the page. */
+  .drill__links {
+    position: relative;
+    overflow-x: clip;
+    height: clamp(6rem, 5rem + 4vw, 9rem);
+  }
+
+  .drill__links svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .drill__link {
+    fill: none;
+    stroke: var(--color-slate);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .drill[data-state="primary"] .drill__link--dc1,
+  .drill:is([data-state="standby"], [data-state="restoring"]) .drill__link--dc2 {
+    stroke: var(--color-ember);
+  }
+
+  .drill[data-state="failing"] .drill__link--dc1 {
+    stroke-dasharray: 3 6;
+  }
+
+  /* Each packet is a box the size of the links area, moved by percentages of itself, with the dot
+     in its corner: the dot follows the elbow at any width using only transform. */
+  .drill__flow {
+    opacity: 0;
+  }
+
+  .drill[data-state="primary"] .drill__flow--dc1,
+  .drill:is([data-state="standby"], [data-state="restoring"]) .drill__flow--dc2 {
+    opacity: 1;
+  }
+
+  .drill__packet {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    animation: to-dc1 2.4s linear infinite;
+  }
+
+  .drill__flow--dc2 .drill__packet {
+    animation-name: to-dc2;
+  }
+
+  .drill__packet::before {
+    content: "";
+    position: absolute;
+    top: -3px;
+    left: -3px;
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--color-ember);
+  }
+
+  .drill__packet:nth-child(2) {
+    animation-delay: -0.6s;
+  }
+
+  .drill__packet:nth-child(3) {
+    animation-delay: -1.2s;
+  }
+
+  .drill__packet:nth-child(4) {
+    animation-delay: -1.8s;
+  }
+
+  @keyframes to-dc1 {
+    0% {
+      transform: translate(50%, 0);
+    }
+    25% {
+      transform: translate(50%, 45%);
+    }
+    65% {
+      transform: translate(25%, 45%);
+    }
+    100% {
+      transform: translate(25%, 100%);
+    }
+  }
+
+  @keyframes to-dc2 {
+    0% {
+      transform: translate(50%, 0);
+    }
+    25% {
+      transform: translate(50%, 45%);
+    }
+    65% {
+      transform: translate(75%, 45%);
+    }
+    100% {
+      transform: translate(75%, 100%);
+    }
+  }
+
+  /* The lit line already says where traffic goes. */
+  @media (prefers-reduced-motion: reduce) {
+    .drill__packet {
+      display: none;
+    }
+  }
+
+  /* ---------- Datacenters ---------- */
+  .drill__centers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .dc {
+    padding: clamp(0.9rem, 0.6rem + 1.2vw, 1.5rem);
+    border: 1px solid var(--color-slate);
+    border-radius: var(--radius);
+    background: var(--color-graphite);
+  }
+
+  .dc__name {
+    font-size: var(--text-heading);
+  }
+
+  .dc__role {
+    font-size: var(--text-caption);
+  }
+
+  .dc__layers {
+    display: grid;
+    gap: 0.35rem;
+    margin-top: 1rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dc__layers li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .dc__led {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--color-ember);
+  }
+
+  .dc__status {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-slate);
+  }
+
+  .drill:is([data-state="failing"], [data-state="standby"]) .dc--dc1 {
+    border-style: dashed;
+    background: var(--color-void);
+  }
+
+  .drill:is([data-state="failing"], [data-state="standby"]) .dc--dc1 .dc__led {
+    background: var(--color-slate);
+  }
+
+  .drill:is([data-state="failing"], [data-state="standby"]) .dc--dc1 :is(.dc__name, li) {
+    color: var(--color-ash);
+  }
+
+  /* ---------- The button and the log ---------- */
+  .drill__action {
+    visibility: hidden;
+  }
+
+  .drill[data-ready] .drill__action {
+    visibility: visible;
+  }
+
+  @media (scripting: none) {
+    .drill__action {
+      display: none;
+    }
+  }
+
+  /* Room for five lines, two of them wrapped, so the page never moves while the log fills. */
+  .drill__log {
+    display: grid;
+    align-content: start;
+    gap: 0.35rem;
+    min-height: 12rem;
+    margin-top: 1.5rem;
+    padding: 0;
+    list-style: none;
+    color: var(--color-fog);
+  }
+
+  .drill__log :global(li)::before {
+    content: "> ";
+    color: var(--color-ash);
+  }
+
+  .drill__log :global(li:last-child) {
+    color: var(--color-paper);
+  }
+
+  .drill__note {
+    margin-top: 0.75rem;
+    font-size: var(--text-caption);
+  }
+</style>

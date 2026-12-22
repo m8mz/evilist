@@ -1,30 +1,31 @@
 import { describe, expect, it } from "vitest";
 import Skills from "../../src/components/home/Skills.astro";
-import { skillDomains } from "../../src/data/skills";
+import { coreSkills, skillDomains } from "../../src/data/skills";
 import { render } from "../render";
 
-const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const html = await render(Skills);
 
 describe("Skills", () => {
-  it("renders one panel per domain, headed by the domain as a tag", async () => {
-    const html = await render(Skills);
-    expect(html.match(/class="panel skills__panel/g)).toHaveLength(skillDomains.length);
+  it("leads with a handful of tools, each with what Marcus uses it for", () => {
+    expect(coreSkills.length).toBeLessThanOrEqual(6);
+    for (const skill of coreSkills) {
+      expect(html).toContain(`>${skill.name}</h3>`);
+      expect(html).toContain(`>${skill.use}<`);
+    }
+  });
+
+  it("only leads with tools that are in the full list", () => {
+    const all = skillDomains.flatMap((d) => d.items).join(" ");
+    for (const tool of coreSkills.flatMap((s) => s.name.split(" and "))) {
+      expect(all, tool).toContain(tool);
+    }
+  });
+
+  it("lists every domain and all its tools in one definition list", () => {
+    expect(html.match(/<dt/g)).toHaveLength(skillDomains.length);
     for (const domain of skillDomains) {
-      expect(html).toMatch(new RegExp(`class="tag[^"]*"[^>]*>${escapeRegExp(domain.name)}<`));
+      expect(html).toContain(`>${domain.name}</dt>`);
+      expect(html).toContain(`>${domain.items.join(", ")}</dd>`);
     }
-    expect(html).not.toContain("<dl");
-  });
-
-  it("lists every tool as its own item", async () => {
-    const html = await render(Skills);
-    for (const item of skillDomains.flatMap((d) => d.items)) {
-      expect(html).toMatch(new RegExp(`<li[^>]*>${escapeRegExp(item)}</li>`));
-    }
-  });
-
-  it("keeps list semantics on its unbulleted lists", async () => {
-    const html = await render(Skills);
-    expect(html).toMatch(/<ul class="skills" role="list"/);
-    expect(html.match(/<ul class="skills__items" role="list"/g)).toHaveLength(skillDomains.length);
   });
 });

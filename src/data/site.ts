@@ -11,30 +11,21 @@ export const site = {
     "Marcus Hancock-Gaillard runs the infrastructure behind hundreds of banking websites at 99.99% uptime, and builds the tooling in Go and Python.",
   pitch:
     "I run the infrastructure behind hundreds of banking websites at 99.99%: security, compliance, failover, and the automation, end to end. And I build the tooling in Go and Python.",
-  /** The hero's rotating title (spec §4.5). The first is the current role. */
-  titles: [
-    "Sr. Systems Architect",
-    "Forward Deployed Engineer",
-    "Systems Engineer",
-    "Linux Engineer",
-    "Site Reliability Engineer",
-    "Platform Engineer",
-    "DevOps Engineer",
-    "Infrastructure Engineer",
-    "Automation Specialist",
-    "Security Engineer",
-    "Cloud Engineer",
-    "Backend Developer",
-  ],
   socials: {
     github: "https://github.com/m8mz",
     linkedin: "https://www.linkedin.com/in/m8mz/",
   },
 } as const;
 
+/** The hero's headline: the whole career in two sentences. */
+export const headline = {
+  before: "I started on the phones.",
+  now: "Now I keep hundreds of banking websites online.",
+} as const;
+
 /** The hero's pitch. `phrase` comes from decadePhrase(); site.pitch stays for the resume. */
 export function heroPitch(phrase: string): string {
-  return `${capitalise(phrase)} in Linux infrastructure. Today I run the platform behind hundreds of banking websites at 99.99%: security, compliance, failover and the automation, end to end. And I build the tooling in Go and Python.`;
+  return `${capitalise(phrase)} in Linux infrastructure, self-taught. I run the security, compliance, failover and automation end to end at 99.99%, and I build the tooling in Go and Python.`;
 }
 
 /** The header nav, styled to read as root directories (Header.astro prefixes each with "/"). */

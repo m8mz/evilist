@@ -29,7 +29,7 @@ export const work: readonly WorkItem[] = [
     title: "Hands-off provisioning",
     summary:
       "Ansible playbooks and Jenkins pipelines that take new infrastructure from bare metal to serving traffic.",
-    outcome: "Setup went from manual to fully automated, and deployments got substantially faster.",
+    outcome: "Setup went from manual to fully automated.",
     stack: ["Ansible", "Jenkins", "Bash", "Python"],
   },
 ];

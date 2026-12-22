@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import Still from "../../src/components/ui/Still.astro";
-import rack from "../../src/images/rack.webp";
+import rack from "../../src/images/rig.webp";
 import { render } from "../render";
 
 const props = { src: rack, subject: "a server rack", sizes: "100vw" };

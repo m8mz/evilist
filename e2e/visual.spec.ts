@@ -57,22 +57,11 @@ test.describe("visual regression @visual", () => {
     });
   });
 
-  test("rack band (catches the crop and the scrim)", async ({ page }) => {
+  test("failover drill at rest", async ({ page }) => {
     await page.goto("/");
-    const band = page.locator(".parallax");
-    // Centred in the viewport, the band sits at progress ½: the image is at rest.
-    await band.evaluate((el: HTMLElement) =>
-      scrollTo({
-        top: el.getBoundingClientRect().top + scrollY - (innerHeight - el.offsetHeight) / 2,
-        behavior: "instant",
-      }),
-    );
-    await expect
-      .poll(() =>
-        band.locator("img").evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0),
-      )
-      .toBe(true);
-    await expect(band).toHaveScreenshot("rack-band.png", {
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator("[data-failover]")).toHaveAttribute("data-ready", "");
+    await expect(page.locator("[data-failover]")).toHaveScreenshot("failover.png", {
       animations: "disabled",
       maxDiffPixelRatio: 0.01,
       threshold: 0.02,

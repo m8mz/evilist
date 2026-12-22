@@ -5,10 +5,10 @@ import { site } from "../../data/site";
 ---
 
 <div class="cta">
-  <h2 id="cta-title">Hiring, or need infrastructure help?</h2>
+  <h2 id="cta-title">Everyone starts at E-rank.</h2>
   <p>
-    Tell me about the role or the problem: load balancing, failover, automation, or keeping an
-    auditor happy. I'll reply by email.
+    I did, on a support line in 2016. If you're hiring, or your infrastructure needs someone who
+    came up through every tier of it, tell me about it. I'll reply by email.
   </p>
   <div class="cta__actions">
     <Button href="/contact">Send me a message</Button>
@@ -29,7 +29,9 @@ import { site } from "../../data/site";
 
 <style>
   .cta h2 {
-    max-width: 18ch;
+    font-size: clamp(2rem, 1.2rem + 3.5vw, 3.75rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
   }
 
   .cta > p {

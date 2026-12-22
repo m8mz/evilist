@@ -5,7 +5,7 @@ import Hero from "../components/home/Hero.astro";
 import Slideshow from "../components/journey/Slideshow.astro";
 import Skills from "../components/home/Skills.astro";
 import Work from "../components/home/Work.astro";
-import ParallaxBand from "../components/home/ParallaxBand.astro";
+import Failover from "../components/home/Failover.astro";
 import About from "../components/home/About.astro";
 import OffTheClock from "../components/home/OffTheClock.astro";
 import CTA from "../components/home/CTA.astro";
@@ -26,28 +26,32 @@ const decade = capitalise(decadePhrase(years));
     <Slideshow slot="bleed" />
   </Section>
 
-  <Section prompt="stack" id="skills" aria-labelledby="skills-title">
-    <h2 id="skills-title">What I run</h2>
-    <p class="lede">The stack I operate and automate every day.</p>
-    <Skills />
+  <Section tone="carbon" prompt="failover" id="failover" aria-labelledby="failover-title">
+    <h2 id="failover-title">Take down a datacenter</h2>
+    <p class="lede">My job is making sure nobody notices when this happens. Go on, try it.</p>
+    <Failover />
   </Section>
 
-  <Section tone="carbon" prompt="built" id="work" aria-labelledby="work-title">
+  <Section prompt="built" id="work" aria-labelledby="work-title">
     <h2 id="work-title">What I build</h2>
     <p class="lede">Tools I've built to make infrastructure boring, in the good way.</p>
     <Work />
   </Section>
 
-  <ParallaxBand />
-
-  <Section prompt="how-i-work" id="about" aria-labelledby="about-title">
+  <Section tone="carbon" prompt="how-i-work" id="about" aria-labelledby="about-title">
     <h2 id="about-title">How I work</h2>
     <About />
   </Section>
 
+  <Section prompt="stack" id="skills" aria-labelledby="skills-title">
+    <h2 id="skills-title">What I run</h2>
+    <p class="lede">The tools I lead with, then everything else I've worked with.</p>
+    <Skills />
+  </Section>
+
   <Section tone="carbon" prompt="off-the-clock" id="off-the-clock" aria-labelledby="otc-title">
     <h2 id="otc-title">Off the clock</h2>
-    <p class="lede">The rig, the games and the anime. And lifting, for my health.</p>
+    <p class="lede">What I do when nothing is on fire.</p>
     <OffTheClock />
   </Section>
 

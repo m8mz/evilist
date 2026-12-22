@@ -4,6 +4,16 @@ export interface SkillDomain {
   items: string[];
 }
 
+/** The tools Marcus leads with on the home page, and what he uses each for. */
+export const coreSkills: readonly { name: string; use: string }[] = [
+  { name: "HAProxy", use: "Load balancing, WAF, rate limiting and bot mitigation" },
+  { name: "BGP", use: "Failover between two datacenters" },
+  { name: "Proxmox and Ceph", use: "Virtualization and the storage under it" },
+  { name: "Ansible and Jenkins", use: "New servers from bare metal to serving traffic" },
+  { name: "Go and Python", use: "The tools and APIs the team works with every day" },
+  { name: "PCI-DSS", use: "Compliance scanning and remediation" },
+];
+
 export const skillDomains: readonly SkillDomain[] = [
   {
     name: "Load balancing and high availability",

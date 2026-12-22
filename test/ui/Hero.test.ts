@@ -1,48 +1,31 @@
 import { describe, expect, it } from "vitest";
 import Hero from "../../src/components/home/Hero.astro";
-import { site } from "../../src/data/site";
+import { headline, site } from "../../src/data/site";
 import { render } from "../render";
 
 describe("Hero", () => {
-  it("drops the facts rows and the arrow texture", async () => {
+  it("names Marcus in the h1, with the role and place, before the story", async () => {
     const html = await render(Hero);
-    expect(html).not.toContain("kv__key");
-    expect(html).not.toContain("hero__arrows");
+    expect(html).toMatch(new RegExp(`<h1[^>]*>${site.name}</h1>`));
+    expect(html).toMatch(/class="hero__role"[^>]*>Sr\. Systems Architect, Mesa, Arizona</);
+    expect(html.indexOf("hero__role")).toBeLessThan(html.indexOf("hero__headline"));
+    expect(html).toContain(headline.before);
+    expect(html).toContain(headline.now);
   });
 
-  it("gives assistive tech the current role, and shows the first title", async () => {
+  it("keeps the copy column clear: no terminal text behind it", async () => {
     const html = await render(Hero);
-    expect(html).toMatch(/class="visually-hidden"[^>]*>Sr\. Systems Architect</);
-    const rotator = html.match(/<span[^>]*data-title-rotator[^>]*>([^<]*)</)!;
-    expect(rotator[0]).toContain('aria-hidden="true"');
-    expect(rotator[1]!.trim()).toBe("Sr. Systems Architect");
-    const titles = JSON.parse(
-      rotator[0].match(/data-titles="([^"]*)"/)![1]!.replaceAll("&quot;", '"'),
-    );
-    expect(titles).toEqual([...site.titles]);
+    expect(html).not.toContain("hero__pane--term");
+    const copy = html.slice(html.indexOf("hero__copy"), html.indexOf("hero__visual"));
+    expect(copy).not.toContain("htop");
   });
 
-  it("puts the location on its own line and says a decade", async () => {
+  it("draws the network behind the portrait and the meters under it, both inert", async () => {
     const html = await render(Hero);
-    expect(html).toMatch(/class="hero__location"[^>]*>Mesa, Arizona</);
-    expect(html).toMatch(
-      /class="hero__pitch"[^>]*>(A decade|Over a decade) in Linux infrastructure\./,
-    );
-  });
-
-  it("runs the htop behind the copy and the network behind the portrait, both decorative", async () => {
-    const html = await render(Hero);
-    expect(html).toMatch(/class="hero__pane hero__pane--term"[^>]*aria-hidden="true"/);
     expect(html).toMatch(/class="hero__pane hero__pane--net"[^>]*aria-hidden="true"/);
-    expect(html).toContain("htop__screen hero__htop");
-    expect(html).toContain('<svg class="net"');
-    expect(html).not.toContain("<figcaption");
-  });
-
-  it("makes both panes inert, so contrast checks skip the dimmed backdrop", async () => {
-    const html = await render(Hero);
-    expect(html).toMatch(/class="hero__pane hero__pane--term"[^>]*\sinert(?:=""|[\s>])/);
     expect(html).toMatch(/class="hero__pane hero__pane--net"[^>]*\sinert(?:=""|[\s>])/);
+    expect(html).toContain('<svg class="net"');
+    expect(html).toContain("htop__screen hero__htop");
   });
 
   it("keeps the framed portrait with the S+ chip, ready to tilt", async () => {

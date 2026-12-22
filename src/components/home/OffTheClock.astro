@@ -1,48 +1,83 @@
 ---
-// Home page block (spec §6.6): the three columns, the training line with its bar texture, and a
-// link to /now. The bars are illustrative; no training numbers are ever shown.
-import KeyValue from "../ui/KeyValue.astro";
+// Home page block: the games, the anime and the lifting, plus one line for the rig. The full specs
+// are on /now. The training bars are illustrative; no training numbers are ever shown.
 import LogBars from "../ui/LogBars.astro";
-import Panel from "../ui/Panel.astro";
-import NowColumns from "./NowColumns.astro";
 import { now } from "../../data/now";
 ---
 
 <div class="otc">
-  <Panel>
-    <NowColumns />
-    <div class="otc__training">
-      <KeyValue rows={[{ key: "training", value: now.training.line }]} />
-      <LogBars values={now.training.weeks} label="Illustrative training rhythm" />
-    </div>
-    <p class="otc__more">
-      <a href="/now">
-        <span aria-hidden="true">→ </span>more on /now
-      </a>
-    </p>
-  </Panel>
+  <div>
+    <h3 class="otc__head">Playing</h3>
+    <ul class="otc__list" role="list">
+      {now.playing.map((game) => (
+        <li>{game}</li>
+      ))}
+    </ul>
+  </div>
+  <div>
+    <h3 class="otc__head">Watching</h3>
+    <ul class="otc__list" role="list">
+      {now.watching.map((show) => (
+        <li>{show}</li>
+      ))}
+    </ul>
+    <p class="otc__aside">Solo Leveling is why the ranks on this site are letters.</p>
+  </div>
+  <div>
+    <h3 class="otc__head">Lifting</h3>
+    <LogBars values={now.training.weeks} label="Illustrative training rhythm" class="otc__bars" />
+    <p class="otc__aside">For my health, not for a platform.</p>
+  </div>
 </div>
+<p class="otc__rig">
+  <span>
+    {now.rigLine} <a href="/now">See what I'm up to now</a>.
+  </span>
+</p>
 
 <style>
   .otc {
+    display: grid;
+    gap: 2rem 3rem;
     margin-top: 2rem;
   }
 
-  .otc__training {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1.5rem;
-    margin-top: 2rem;
+  @media (min-width: 48rem) {
+    .otc {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .otc__head {
+    font-size: var(--text-heading-sm);
+  }
+
+  .otc__list {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 0.75rem;
+    padding: 0;
+    list-style: none;
+    color: var(--color-fog);
+  }
+
+  .otc :global(.otc__bars) {
+    width: 100%;
+    max-width: 14rem;
+    height: auto;
+    margin-top: 1rem;
+  }
+
+  .otc__aside {
+    margin-top: 0.75rem;
+    color: var(--color-ash);
+  }
+
+  .otc__rig {
+    max-width: none;
+    margin-top: 2.5rem;
     padding-top: 1.5rem;
-    border-top: 1px solid var(--color-iron);
-  }
-
-  .otc__more {
-    margin-top: 1.5rem;
-  }
-
-  .otc__more a {
-    text-decoration: none;
+    border-top: 1px solid var(--color-slate);
+    color: var(--color-fog);
   }
 </style>

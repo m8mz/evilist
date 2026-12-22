@@ -1,40 +1,68 @@
 ---
-import { capitalise, decadePhrase, yearsOfExperience } from "../../data/career";
-
-const decade = capitalise(decadePhrase(yearsOfExperience()));
+// How Marcus works, as three rules: each a large statement with what it means in practice.
+const rules = [
+  {
+    rule: "Design for failure first.",
+    practice:
+      "Two datacenters, failover that gets tested, and monitoring that pages before customers notice. Security and data integrity drive most of my decisions.",
+  },
+  {
+    rule: "Automate it before doing it twice.",
+    practice: "At work that means Ansible, CI/CD pipelines, and internal tools in Go and Python.",
+  },
+  {
+    rule: "Write it down.",
+    practice: "The next person shouldn't have to guess how it works or why it was built that way.",
+  },
+];
 ---
 
-<div class="about">
-  <p>
-    I started on the phones in 2016, answering hosting support tickets. {decade} later I architect
-    the infrastructure behind hundreds of banking websites. I'm self-taught: everything in between I
-    learned from books, online courses, and running production systems.
-  </p>
-  <p>
-    Security and data integrity drive most of my decisions. I design for failure first: two
-    datacenters, failover that gets tested, and monitoring that pages before customers notice.
-  </p>
-  <p>
-    I'd rather automate a task than do it twice, and I write things down so the next person doesn't
-    have to guess. At work that means Ansible, CI/CD pipelines, and internal tools in Go and Python.
-  </p>
-  <p class="about__personal">
-    Outside work I lift for my health, not for a platform, and I watch a lot of anime. Solo Leveling
-    is why the ranks on this site are letters.
-  </p>
-</div>
+<ol class="rules" role="list">
+  {rules.map(({ rule, practice }) => (
+    <li class="rules__row">
+      <h3 class="rules__rule">{rule}</h3>
+      <p class="rules__practice">{practice}</p>
+    </li>
+  ))}
+</ol>
+<p class="about__personal">
+  I'm self-taught: books, online courses, and years of running production systems.{" "}
+  <a href="/notes/ten-years-t1-to-architect">Read what each step taught me</a>.
+</p>
 
 <style>
-  .about {
+  .rules {
+    margin-top: 2rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rules__row {
     display: grid;
-    gap: 1.1rem;
-    margin-top: 1.5rem;
-    font-size: var(--text-heading-sm);
-    line-height: 1.6;
+    gap: 0.75rem 3rem;
+    padding-block: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+    border-top: 1px solid var(--color-slate);
+  }
+
+  @media (min-width: 60rem) {
+    .rules__row {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      align-items: baseline;
+    }
+  }
+
+  .rules__rule {
+    font-size: clamp(1.5rem, 1.1rem + 1.7vw, 2.5rem);
+    line-height: 1.2;
+  }
+
+  .rules__practice {
+    color: var(--color-fog);
   }
 
   .about__personal {
-    color: var(--color-ash);
-    font-size: var(--text-body);
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-slate);
+    color: var(--color-fog);
   }
 </style>

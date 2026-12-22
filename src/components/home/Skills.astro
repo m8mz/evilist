@@ -1,62 +1,86 @@
 ---
-// Eight domains as a grid of panels: the domain as a tag, the tools as a plain list.
-import Panel from "../ui/Panel.astro";
-import Tag from "../ui/Tag.astro";
-import { skillDomains } from "../../data/skills";
+// The tools Marcus leads with, large, each with what he uses it for; then everything else as a
+// compact list by domain.
+import { coreSkills, skillDomains } from "../../data/skills";
 ---
 
-<ul class="skills" role="list">
-  {skillDomains.map((domain) => (
-    <li>
-      <Panel class="skills__panel">
-        <h3 class="skills__name">
-          <Tag>{domain.name}</Tag>
-        </h3>
-        <ul class="skills__items" role="list">
-          {domain.items.map((item) => (
-            <li>{item}</li>
-          ))}
-        </ul>
-      </Panel>
+<ul class="core" role="list">
+  {coreSkills.map((skill) => (
+    <li class="core__item">
+      <h3 class="core__name">{skill.name}</h3>
+      <p class="core__use">{skill.use}</p>
     </li>
   ))}
 </ul>
 
+<h3 class="skills__title">The full toolbox</h3>
+<dl class="skills">
+  {skillDomains.map((domain) => (
+    <div class="skills__row">
+      <dt>{domain.name}</dt>
+      <dd>{domain.items.join(", ")}</dd>
+    </div>
+  ))}
+</dl>
+
 <style>
-  .skills {
+  .core {
     display: grid;
-    gap: 1rem;
-    margin-top: 2rem;
+    gap: 2rem 3rem;
+    margin-top: 2.5rem;
     padding: 0;
     list-style: none;
   }
 
   @media (min-width: 40rem) {
-    .skills {
+    .core {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @media (min-width: 64rem) {
-    .skills {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+    .core {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
-  .skills :global(.skills__panel) {
-    height: 100%;
+  .core__name {
+    font-size: var(--text-heading-lg);
   }
 
-  .skills__name {
-    font-size: var(--text-caption);
-    line-height: 1.5;
+  .core__use {
+    margin-top: 0.35rem;
+    color: var(--color-fog);
   }
 
-  .skills__items {
+  .skills__title {
+    margin-top: 3.5rem;
+    font-size: var(--text-heading-sm);
+  }
+
+  .skills {
     display: grid;
-    gap: 0.25rem;
-    margin-top: 0.75rem;
-    padding: 0;
-    list-style: none;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .skills__row {
+    display: grid;
+    gap: 0 2rem;
+  }
+
+  @media (min-width: 60rem) {
+    .skills__row {
+      grid-template-columns: 22rem minmax(0, 1fr);
+    }
+  }
+
+  .skills dt {
+    color: var(--color-ash);
+  }
+
+  .skills dd {
+    margin: 0;
+    color: var(--color-fog);
   }
 </style>

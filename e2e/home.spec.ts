@@ -1,19 +1,14 @@
 import { test, expect, type Page } from "@playwright/test";
 
 test.describe("hero", () => {
-  test("introduces Marcus with a prompt, a title, the location and two actions", async ({
-    page,
-  }) => {
+  test("introduces Marcus, his story and two actions", async ({ page }) => {
     await page.goto("/");
     const hero = page.locator(".hero");
-    await expect(hero.locator(".prompt__path")).toHaveText("marcus");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Marcus Hancock-Gaillard");
-    await expect(hero.locator(".hero__title .visually-hidden")).toHaveText("Sr. Systems Architect");
-    await expect(hero.locator(".hero__location")).toHaveText("Mesa, Arizona");
-    await expect(hero.locator(".hero__pitch")).toHaveText(
-      /^(A decade|Over a decade) in Linux infrastructure\./,
+    await expect(hero.locator(".hero__role")).toHaveText("Sr. Systems Architect, Mesa, Arizona");
+    await expect(hero.locator(".hero__headline")).toHaveText(
+      /^\s*I started on the phones\.\s+Now I keep hundreds of banking websites online\.\s*$/,
     );
-    await expect(hero.locator(".kv__key")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "See the journey" })).toHaveAttribute(
       "href",
       "#journey",
@@ -24,16 +19,20 @@ test.describe("hero", () => {
     );
   });
 
-  test("runs the site's htop behind the copy, dimmed, instead of a band", async ({ page }) => {
+  test("sets the headline in three lines, inside its column", async ({ page }) => {
     await page.goto("/");
-    const pane = page.locator(".hero__pane--term");
-    await expect(pane).toHaveAttribute("aria-hidden", "true");
-    await expect(pane.locator("[data-htop] tbody tr")).toHaveCount(24);
-    const opacity = Number(await pane.evaluate((el) => getComputedStyle(el).opacity));
-    expect(opacity).toBeGreaterThan(0.1);
-    expect(opacity).toBeLessThan(0.4);
-    await expect(page.locator("#system")).toHaveCount(0);
-    await expect(page.getByText(/simulated htop/)).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready);
+    const lines = await page.locator(".hero__headline").evaluate((el) => {
+      const { lineHeight } = getComputedStyle(el);
+      return el.getBoundingClientRect().height / parseFloat(lineHeight);
+    });
+    expect(Math.round(lines)).toBe(3);
+  });
+
+  test("shows both actions on the first screen", async ({ page }) => {
+    await page.goto("/");
+    const box = (await page.locator(".hero__actions").boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   });
 
   for (const width of [0, 960]) {
@@ -47,8 +46,7 @@ test.describe("hero", () => {
       await page.goto("/");
       const net = (await page.locator(".hero__pane--net").boundingBox())!;
       const sideBySide = page.viewportSize()!.width >= 960;
-      // Inline boxes (surname, title) measure the text itself, overflow included.
-      for (const sel of [".hero__surname", ".hero__title-text", ".hero__pitch", ".hero__actions"]) {
+      for (const sel of [".hero__headline", ".hero__pitch", ".hero__actions"]) {
         const box = (await page.locator(sel).boundingBox())!;
         if (sideBySide) expect(box.x + box.width, sel).toBeLessThanOrEqual(net.x + 1);
         else expect(box.y + box.height, sel).toBeLessThanOrEqual(net.y + 1);
@@ -58,29 +56,6 @@ test.describe("hero", () => {
       else expect(portrait.y).toBeGreaterThanOrEqual(net.y);
     });
   }
-
-  test("keeps the surname, and every title, on one line inside the copy column", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    expect(await page.locator(".hero__surname").evaluate((el) => el.getClientRects().length)).toBe(
-      1,
-    );
-    const overflow = await page.evaluate(() => {
-      const column = document.querySelector(".hero__text")!.getBoundingClientRect();
-      const el = document.querySelector<HTMLElement>("[data-title-rotator]")!;
-      const titles = JSON.parse(el.dataset.titles!) as string[];
-      const original = el.textContent;
-      const bad = titles.filter((t) => {
-        el.textContent = t;
-        const r = el.getBoundingClientRect();
-        return el.getClientRects().length !== 1 || r.right > column.right + 1;
-      });
-      el.textContent = original;
-      return bad;
-    });
-    expect(overflow).toEqual([]);
-  });
 
   test("frames the portrait as a terminal window with the S+ chip", async ({ page }) => {
     await page.goto("/");
@@ -100,140 +75,48 @@ test.describe("hero", () => {
   });
 });
 
-/**
- * Scrolls the band's top edge to `y` px below the viewport's top (negative is above it), waits
- * two frames for Motion, then measures how far the image has moved from centre (px, + is down)
- * and whether it still covers the band. The image box's inset and the band's clip both resolve
- * against the padding box (border-box minus the 1px top rule), so the reference frame here is the
- * padding box, not `getBoundingClientRect()`'s border box.
- */
-async function rackAt(page: Page, y: number) {
-  const band = page.locator(".parallax");
-  await band.evaluate((el, y) => {
-    scrollTo({ top: el.getBoundingClientRect().top + scrollY - y, behavior: "instant" });
-  }, y);
-  await page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  );
-  return band.evaluate((el) => {
-    const b = el.getBoundingClientRect();
-    const m = el.querySelector(".parallax__media")!.getBoundingClientRect();
-    // The image box's inset and the band's clip both use the padding box: the 1px top rule is
-    // the band's border, above it.
-    const top = b.top + el.clientTop;
-    const height = el.clientHeight;
-    return {
-      height: b.height,
-      shift: m.top - (top - 0.12 * height),
-      covers: m.top <= top + 0.5 && m.bottom >= top + height - 0.5,
-    };
-  });
-}
+test.describe("failover drill", () => {
+  const drill = (page: Page) => page.locator("[data-failover]");
+  const status = (page: Page, part: string) => page.locator(`[data-status="${part}"]`);
 
-test.describe("rack band", () => {
-  test("sits full width between Work and About, with the rack as a lazy illustration", async ({
-    page,
-  }) => {
+  test("moves traffic to the second datacenter and back, one press each", async ({ page }) => {
     await page.goto("/");
-    const band = page.locator("#work + .parallax");
-    await expect(band).toHaveCount(1);
-    const box = (await band.boundingBox())!;
-    const work = (await page.locator("#work").boundingBox())!;
-    const about = (await page.locator("#about").boundingBox())!;
-    // Flush against both neighbours. (Astro renders the band's <script> in place, so About is
-    // not the band's adjacent sibling in the DOM; the boxes are what count.)
-    expect(Math.round(box.y)).toBe(Math.round(work.y + work.height));
-    expect(Math.round(about.y)).toBe(Math.round(box.y + box.height));
-    expect(box.x).toBe(0);
-    expect(box.width).toBeGreaterThanOrEqual(page.viewportSize()!.width - 1);
-    const img = band.locator("img");
-    await expect(img).toHaveAttribute("loading", "lazy");
-    await expect(img).toHaveAttribute("alt", /^Illustration: a colocation rack row at night/);
-    await expect(page.locator(".work__infra, .topo")).toHaveCount(0);
+    await expect(drill(page)).toHaveAttribute("data-ready", "");
+    await expect(status(page, "dc1")).toHaveText("serving");
+    await page.getByRole("button", { name: "Take down the primary" }).click();
+    await expect(status(page, "dc1")).toHaveText("down");
+    await expect(drill(page)).toHaveAttribute("data-state", "standby");
+    await expect(status(page, "dc2")).toHaveText("serving");
+    await expect(status(page, "site")).toHaveText("online");
+    await expect(page.locator("[data-failover-log] li")).toHaveCount(5);
+    await expect(page.locator(".drill__flow--dc1")).toHaveCSS("opacity", "0");
+    await expect(page.locator(".drill__flow--dc2")).toHaveCSS("opacity", "1");
+    await page.getByRole("button", { name: "Bring it back" }).click();
+    await expect(drill(page)).toHaveAttribute("data-state", "primary");
+    await expect(status(page, "dc1")).toHaveText("serving");
   });
 
-  test("has one iron rule above and one below, never two", async ({ page }) => {
+  test("answers a press part way through, and never moves the page", async ({ page }) => {
     await page.goto("/");
-    const band = page.locator(".parallax");
-    await expect(band).toHaveCSS("border-top-width", "1px");
-    await expect(band).toHaveCSS("border-top-color", "rgb(32, 32, 32)");
-    // The rule below is About's own top rule, flush with the band (checked in the test above).
-    await expect(band).toHaveCSS("border-bottom-width", "0px");
-    await expect(page.locator("#about")).toHaveCSS("border-top-width", "1px");
+    await expect(drill(page)).toHaveAttribute("data-ready", "");
+    const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+    await drill(page).scrollIntoViewIfNeeded();
+    const before = await height();
+    const button = drill(page).getByRole("button");
+    await button.click();
+    await button.click();
+    await expect(drill(page)).toHaveAttribute("data-state", "restoring");
+    await expect(page.locator("[data-failover-log] li")).toHaveCount(5);
+    await expect(drill(page)).toHaveAttribute("data-state", "primary");
+    await button.click();
+    await expect(page.locator("[data-failover-log] li")).toHaveCount(5);
+    expect(await height()).toBe(before);
   });
 
-  test("drifts with the scroll and never shows an edge; holds still under reduced motion", async ({
-    page,
-  }, info) => {
+  test("keeps the packets still under reduced motion", async ({ page }, info) => {
+    test.skip(info.project.name !== "reduced-motion", "reduced-motion project only");
     await page.goto("/");
-    const vh = page.viewportSize()!.height;
-    const entering = await rackAt(page, vh * 0.9);
-    const leaving = await rackAt(page, vh * 0.1 - entering.height);
-    if (info.project.name === "reduced-motion") {
-      expect(Math.abs(entering.shift)).toBeLessThan(1);
-      expect(Math.abs(leaving.shift)).toBeLessThan(1);
-    } else {
-      expect(entering.shift).toBeLessThan(0);
-      expect(leaving.shift).toBeGreaterThan(0);
-      expect(leaving.shift - entering.shift).toBeGreaterThan(0.15 * entering.height);
-    }
-    // Progress 0 (top edge at the viewport's bottom), ½ (centred) and 1 (bottom edge at its top).
-    for (const y of [vh, (vh - entering.height) / 2, -entering.height]) {
-      expect((await rackAt(page, y)).covers, `band top at ${Math.round(y)}px`).toBe(true);
-    }
-  });
-
-  test("is sharp on every screen: the served image is at least as wide as it is drawn", async ({
-    page,
-  }) => {
-    await page.goto("/");
-    await rackAt(page, 0);
-    const img = page.locator(".parallax img");
-    await expect
-      .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
-      .toBe(true);
-    const { served, needed } = await img.evaluate(async (el: HTMLImageElement) => {
-      // naturalWidth of a srcset image is density-corrected; a bare probe reports the file's pixels.
-      const probe = new Image();
-      probe.src = el.currentSrc;
-      await probe.decode();
-      const box = el.getBoundingClientRect();
-      // object-fit: cover draws the image at whichever side needs the larger scale.
-      const drawn = Math.max(box.width, box.height * (probe.naturalWidth / probe.naturalHeight));
-      return { served: probe.naturalWidth, needed: drawn * devicePixelRatio };
-    });
-    // 2000 px is the largest rendition; browsers may settle for a candidate up to ~15% short.
-    expect(served).toBeGreaterThanOrEqual(0.85 * Math.min(needed, 2000));
-  });
-});
-
-test.describe("rotating title", () => {
-  test("moves on to the next title, and holds still under reduced motion", async ({
-    page,
-  }, info) => {
-    await page.goto("/");
-    const title = page.locator("[data-title-rotator]");
-    await expect(title).toHaveText("Sr. Systems Architect");
-    if (info.project.name === "reduced-motion") {
-      await page.waitForTimeout(5000);
-      await expect(title).toHaveText("Sr. Systems Architect");
-      await expect(title).toHaveCSS("opacity", "1");
-      await expect(title).toHaveCSS("animation-name", "none");
-    } else {
-      await expect(title).toHaveText("Forward Deployed Engineer", { timeout: 6000 });
-    }
-  });
-
-  test.describe("without JavaScript", () => {
-    test.use({ javaScriptEnabled: false });
-
-    test("shows the current role, still", async ({ page }) => {
-      await page.goto("/");
-      const title = page.locator("[data-title-rotator]");
-      await expect(title).toHaveText("Sr. Systems Architect");
-      await expect(title).toHaveCSS("animation-name", "none");
-      await expect(title).toHaveCSS("opacity", "1");
-    });
+    await expect(page.locator(".drill__packet").first()).toBeHidden();
   });
 });
 
@@ -262,20 +145,16 @@ test.describe("portrait tilt", () => {
 });
 
 test.describe("off the clock", () => {
-  test("shows the rig, what's playing and what's on, with a link to /now", async ({ page }) => {
+  test("shows the games, the anime and the lifting, with a link to /now", async ({ page }) => {
     await page.goto("/");
     const block = page.locator("#off-the-clock");
-    await expect(block.locator(".prompt__path")).toHaveText("off-the-clock");
     await expect(block.getByRole("heading", { level: 3 })).toHaveText([
-      "rig",
-      "playing",
-      "watching",
+      "Playing",
+      "Watching",
+      "Lifting",
     ]);
-    await expect(block).toContainText("MacBook Pro (M2 Max)");
-    await expect(block).toContainText("Old School RuneScape");
-    await expect(block).toContainText("Solo Leveling");
     await expect(block.getByRole("img", { name: "Illustrative training rhythm" })).toBeVisible();
-    await expect(block.getByRole("link", { name: "more on /now" })).toHaveAttribute("href", "/now");
+    await expect(block.getByRole("link")).toHaveAttribute("href", "/now");
   });
 });
 
