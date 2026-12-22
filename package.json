@@ -25,27 +25,27 @@
     "perf:deck": "node scripts/deck-perf.mjs"
   },
   "dependencies": {
-    "@astrojs/mdx": "8.0.2",
-    "@astrojs/node": "11.1.6",
-    "@astrojs/rss": "4.0.19",
-    "@astrojs/sitemap": "3.7.4",
+    "@astrojs/mdx": "8.2.0",
+    "@astrojs/node": "11.2.1",
+    "@astrojs/rss": "4.0.20",
+    "@astrojs/sitemap": "3.7.8",
     "@sendgrid/mail": "8.1.6",
-    "@tailwindcss/vite": "4.3.3",
-    "astro": "7.3.4",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.5.2",
     "motion": "13.4.1",
-    "sharp": "0.35.4",
-    "tailwindcss": "4.3.3",
+    "sharp": "0.35.6",
+    "tailwindcss": "4.3.5",
     "three": "0.186.1",
-    "zod": "4.6.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@astrojs/check": "0.9.10",
-    "@playwright/test": "1.63.0",
+    "@astrojs/check": "0.9.12",
+    "@playwright/test": "1.66.1",
     "@types/three": "0.186.0",
-    "prettier": "3.9.9",
-    "prettier-plugin-astro": "1.0.1",
+    "prettier": "3.10.3",
+    "prettier-plugin-astro": "1.1.2",
     "prettier-plugin-tailwindcss": "0.8.1",
     "typescript": "6.0.3",
-    "vitest": "5.0.1"
+    "vitest": "5.1.2"
   }
 }

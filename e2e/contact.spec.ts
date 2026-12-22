@@ -129,7 +129,14 @@ test("rate-limits a single client to 3 messages per 10 minutes", async ({
 
   const send = () =>
     page.request.post("/_actions/contact", {
-      headers: { origin: baseURL!, "x-forwarded-for": ip, accept: "application/json" },
+      // Astro ≥ 7.4 trusts Sec-Fetch-Site first, as every current browser sends it. Without
+      // security.allowedDomains it resolves the site's own origin to localhost, so Origin alone 403s.
+      headers: {
+        origin: baseURL!,
+        "sec-fetch-site": "same-origin",
+        "x-forwarded-for": ip,
+        accept: "application/json",
+      },
       multipart: {
         type: "recruiter",
         name: "Ada",
