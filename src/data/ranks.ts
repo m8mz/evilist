@@ -17,22 +17,22 @@ export const rankArt: readonly RankArt[] = [
   {
     id: "t1-support",
     subject:
-      "the journey character at rank E, a slight young man with light-brown skin and loose dark curls, anxious and wide-eyed in an oversized grey hoodie with a headset around his neck",
+      "the journey character at rank E, a broad-shouldered young man with brown skin, loose dark curls, a scar and two silver spikes at one eyebrow, a nose stud and black ear plugs, wide-eyed and anxious in a grey hoodie with a headset around his neck",
   },
   {
     id: "web-concierge",
     subject:
-      "the journey character at rank D, standing straighter in a loose black polo, with the start of a smile",
+      "the journey character at rank D, standing straighter in a fitted black polo, with the start of a smile",
   },
   {
     id: "professional-services",
     subject:
-      "the journey character at rank C, broader now, in a fitted black shirt with a laptop-bag strap across his chest",
+      "the journey character at rank C, calm and determined in a black henley with a laptop-bag strap across his chest",
   },
   {
     id: "t3-support",
     subject:
-      "the journey character at rank B, sleeves rolled and jaw set, a coiled ethernet cable over one shoulder",
+      "the journey character at rank B, muscular in a black T-shirt, a coiled ethernet cable over one shoulder",
   },
   {
     id: "sysadmin",
@@ -46,8 +46,8 @@ export const rankArt: readonly RankArt[] = [
     energy: {
       level: "low",
       eyes: [
-        [340, 359],
-        [457, 359],
+        [347, 292],
+        [455, 292],
       ],
     },
   },
@@ -58,8 +58,8 @@ export const rankArt: readonly RankArt[] = [
     energy: {
       level: "full",
       eyes: [
-        [338, 314],
-        [451, 314],
+        [347, 290],
+        [455, 290],
       ],
     },
   },

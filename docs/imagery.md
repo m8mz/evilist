@@ -520,24 +520,29 @@ mixed, with light-brown skin and loose dark curls, a little curlier than wavy. `
 (loose curls, clean-shaven). Not used: `90c0ae2f-7255-44bd-83cd-e33967cba364` (fade and beard),
 `2e9025a4-802e-4ec0-9dd3-3364e90e5e5c` (longer curls, stubble).
 
-**The seven ranks:** 4:5, waist-up on flat graphite, then `remove_background`, then
-`node scripts/import-rank.mjs <cutout> <stage-id>` into `src/images/ranks/`. Each prompt takes the
-identity from one reference image and the outfit and pose from the old rank portrait, with this
-identity block:
+**Second pass, same day.** Marcus asked for more muscle at every rank, a slightly darker skin tone
+and his own details: a nose stud on his left side, 0-gauge plugs in both ears, a spiked piercing at
+the outer edge of his left eyebrow, and a scar running diagonally through the middle of that brow.
+His left is the viewer's right.
 
-> the same man, same face, same warm light-brown skin, same thick brows, same full lips,
-> clean-shaven, same dark brown loose S-shaped curls with volume on top and a few curls on the
-> forehead
+- Reference: `8c16793a-3806-44fc-8485-8e372076580f` (4K), an edit of the first B portrait. It drew
+  the scar on the wrong brow, so the scar was moved by hand and the result uploaded as media
+  `c3702b4c-cc0c-4e7b-b389-be4e6bb9a5c2`. Not used: `6e077507-4f88-4c44-8a46-2d5efd664542`.
+- Each rank: `nano_banana_pro`, 4:5, 2K, with that reference first (identity) and the rank's first
+  portrait second (outfit, pose, framing); then `remove_background`.
+- `node scripts/retouch-ranks.mjs <cut-outs dir> <out dir>` then gives all seven the same skin tone,
+  scar and stud and crops them to the card, because the model draws those a little differently each
+  time. Last, `node scripts/import-rank.mjs <retouched.png> <stage-id>` into `src/images/ranks/`.
 
-| Rank | Stage id                | Render                                 | Cut-out                                |
-| ---- | ----------------------- | -------------------------------------- | -------------------------------------- |
-| E    | `t1-support`            | `ad626206-4874-442b-be38-351a7d583315` | `1a0d432d-a0e9-4783-987f-9fe776170038` |
-| D    | `web-concierge`         | `623c1fd9-d5e2-4e6b-b320-ea52becf8e60` | `d65b82c8-808b-45e8-b9da-b22b719cc6f4` |
-| C    | `professional-services` | `ca594d48-dfe2-4949-bbb5-643e3dbfe9b2` | `cf319ae5-89c2-4708-a2f9-d023c121f90b` |
-| B    | `t3-support`            | `f097afbc-0bde-4a8a-b49f-fc57f766de14` | `a6492516-71a8-4c68-a3aa-6b46e4b80dcb` |
-| A    | `sysadmin`              | `13a3b3e4-7278-4cf8-83c0-08a7779db78f` | `352eba35-9cc2-4f26-84b4-ad0cc6f30d3e` |
-| S    | `linux-engineer`        | `834440b8-8e72-4012-86aa-b30c10d6f3ac` | `b0779b51-c14c-4c43-a7a1-0454b5a1d060` |
-| S+   | `systems-architect`     | `43d463c7-7152-47ee-9975-d2f2017ee5ba` | `e0ed5a45-ccb7-4c57-b253-cbca5fa78486` |
+| Rank | Stage id                | Render                                 | Cut-out                                | First portrait (outfit reference)      |
+| ---- | ----------------------- | -------------------------------------- | -------------------------------------- | -------------------------------------- |
+| E    | `t1-support`            | `64ba06ed-a6b2-499a-9f9e-0da52b9746be` | `2e7d8762-86e8-46a2-bd41-3bb91e569e3c` | `ad626206-4874-442b-be38-351a7d583315` |
+| D    | `web-concierge`         | `19eac322-5d34-4c35-8671-863c31fa0705` | `e449fb0d-a179-4b23-a28b-6fa5499f5665` | `623c1fd9-d5e2-4e6b-b320-ea52becf8e60` |
+| C    | `professional-services` | `718678b4-d902-486c-b96f-eaab874f4e65` | `c41ec077-1240-41fa-a117-c8d797d0e2ff` | `ca594d48-dfe2-4949-bbb5-643e3dbfe9b2` |
+| B    | `t3-support`            | `a75f6422-2301-41c1-95d2-97683ad72c34` | `0e26b505-fedc-409d-a12b-8d2ad0c85720` | `f097afbc-0bde-4a8a-b49f-fc57f766de14` |
+| A    | `sysadmin`              | `dd7214b2-97f4-45d1-93a9-a8ae6f3cd3e9` | `677076d6-e50a-4b54-b403-109e0d44700d` | `13a3b3e4-7278-4cf8-83c0-08a7779db78f` |
+| S    | `linux-engineer`        | `f6e5e9e4-320c-4087-9175-1ed2df18d230` | `a2714055-60d8-4b4a-b5d7-48992b028fab` | `834440b8-8e72-4012-86aa-b30c10d6f3ac` |
+| S+   | `systems-architect`     | `c195a675-1690-4114-a611-a0a8f4a94000` | `30ab8b1f-e112-4018-8511-4c81aeaf0a77` | `43d463c7-7152-47ee-9975-d2f2017ee5ba` |
 
-Redone: D `6ed434ca…` was already as muscular as B; A `aca610b5…` had grey eyes. The flames and eye
+In the first pass, redone: D `6ed434ca…` was already as muscular as B; A `aca610b5…` had grey eyes. The flames and eye
 glow are not in the renders: `Energy.astro` draws them as SVG.
