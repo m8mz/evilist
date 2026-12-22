@@ -83,15 +83,15 @@ test.describe("failover drill", () => {
     await page.goto("/");
     await expect(drill(page)).toHaveAttribute("data-ready", "");
     await expect(status(page, "dc1")).toHaveText("serving");
-    await page.getByRole("button", { name: "Take down the primary" }).click();
+    await page.getByRole("button", { name: "Cut the power" }).click();
     await expect(status(page, "dc1")).toHaveText("down");
     await expect(drill(page)).toHaveAttribute("data-state", "standby");
     await expect(status(page, "dc2")).toHaveText("serving");
-    await expect(status(page, "site")).toHaveText("online");
+    await expect(status(page, "sites")).toHaveText("online");
     await expect(page.locator("[data-failover-log] li")).toHaveCount(5);
     await expect(page.locator(".drill__flow--dc1")).toHaveCSS("opacity", "0");
     await expect(page.locator(".drill__flow--dc2")).toHaveCSS("opacity", "1");
-    await page.getByRole("button", { name: "Bring it back" }).click();
+    await page.getByRole("button", { name: "Restore power" }).click();
     await expect(drill(page)).toHaveAttribute("data-state", "primary");
     await expect(status(page, "dc1")).toHaveText("serving");
   });
@@ -102,7 +102,7 @@ test.describe("failover drill", () => {
     const height = () => page.evaluate(() => document.documentElement.scrollHeight);
     await drill(page).scrollIntoViewIfNeeded();
     const before = await height();
-    const button = drill(page).getByRole("button");
+    const button = page.locator("[data-drill-power] button");
     await button.click();
     await button.click();
     await expect(drill(page)).toHaveAttribute("data-state", "restoring");
@@ -111,6 +111,30 @@ test.describe("failover drill", () => {
     await button.click();
     await expect(page.locator("[data-failover-log] li")).toHaveCount(5);
     expect(await height()).toBe(before);
+  });
+
+  test("stops an attack at the edge while a datacenter is down", async ({ page }) => {
+    await page.goto("/");
+    await expect(drill(page)).toHaveAttribute("data-ready", "");
+    const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+    const before = await height();
+    const blocked = async () => Number((await status(page, "waf").innerText()).replace(/,/g, ""));
+    const start = await blocked();
+    await page.getByRole("button", { name: "Attack it" }).click();
+    await page.getByRole("button", { name: "Cut the power" }).click();
+    await expect(status(page, "edge")).toHaveText("under attack");
+    await expect(drill(page)).toHaveAttribute("data-state", "standby");
+    await expect(page.locator("[data-catching]")).toHaveCount(3);
+    await expect(status(page, "sites")).toHaveText("online");
+    expect(await blocked()).toBeGreaterThan(start);
+    expect(await height()).toBe(before);
+    await page.getByRole("button", { name: "Stop attack" }).click();
+    await expect(status(page, "edge")).toHaveText("filtering");
+    await expect(page.locator("[data-catching]")).toHaveCount(0);
+    await expect(status(page, "dc2")).toHaveText("serving"); // the other switch is untouched
+    const settled = await blocked();
+    await page.waitForTimeout(700);
+    expect(await blocked()).toBe(settled);
   });
 
   test("keeps the packets still under reduced motion", async ({ page }, info) => {

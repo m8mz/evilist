@@ -24,4 +24,9 @@ the second.
 5. **Off the clock:** games, anime, lifting, one line for the rig. Full specs stay on `/now`.
 6. **Contact:** "Everyone starts at E-rank."
 
+**Revision, same day (Marcus: "a little too simple for exactly what I do").** The drill is now "Try to
+take it down". Visitors and attackers arrive at a security edge (rate limit, bot check, WAF); bad
+traffic stops there and the rest reaches a datacenter, then the websites. A second button launches an
+attack, independent of the first, so both can run at once. All numbers are made up and labelled so.
+
 **Open:** real numbers for the work cards. "Substantially faster" was removed until there is one.

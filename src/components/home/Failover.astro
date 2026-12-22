@@ -1,27 +1,82 @@
 ---
-// "Take down a datacenter": an interactive failover drill. Visitors' traffic enters at one of two
-// datacenters; the button cuts the primary's power and the traffic moves. HTML boxes, SVG lines and
-// dots that move with transforms; scripts/failover.ts plays the steps in data/failover.ts. Without
-// the script the diagram shows normal service and the button stays hidden.
+// "Try to take it down": an interactive uptime drill. Visitors and attackers both arrive at the
+// security edge; its filters stop the bad traffic and the rest goes to one of two datacenters, which
+// serve the websites. One button cuts the primary's power, the other launches an attack, and they
+// work together. HTML boxes, SVG lines and dots that move with transforms; scripts/failover.ts plays
+// the steps in data/failover.ts. Without the script the diagram shows normal service, no buttons.
 import Button from "../ui/Button.astro";
-import { atRest, statusText } from "../../data/failover";
+import { atRest, edgeText, filters, labels, statusText } from "../../data/failover";
 
 const rest = statusText.primary;
-const layers = ["haproxy", "web", "database"];
+const layers = ["load balancer", "web servers", "database"];
 const centers = [
   { id: "dc1", name: "dc-1", role: "primary", status: rest.dc1 },
-  { id: "dc2", name: "dc-2", role: "hot standby", status: rest.dc2 },
+  { id: "dc2", name: "dc-2", role: "standby", status: rest.dc2 },
 ] as const;
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 ---
 
 <div class="drill" data-failover data-state="primary">
+  <div class="drill__controls">
+    <div class="drill__actions">
+      <div data-drill-power>
+        <Button type="button">{labels.power.off}</Button>
+      </div>
+      <div data-drill-attack>
+        <Button type="button" variant="ghost">
+          {labels.attack.off}
+        </Button>
+      </div>
+    </div>
+  </div>
+
   <div class="drill__map">
-    <p class="drill__site">
-      <span class="drill__key">site:</span>
-      <span class="drill__online" data-status="site">
-        {rest.site}
-      </span>
-    </p>
+    <div class="drill__sources">
+      <p>
+        <span class="drill__dot" aria-hidden="true" />
+        visitors
+      </p>
+      <p>
+        <span class="drill__dot drill__dot--bad" aria-hidden="true" />
+        attackers
+      </p>
+    </div>
+
+    <div class="drill__links drill__links--in" aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path class="drill__link drill__link--good" d="M25 0V100"></path>
+        <path class="drill__link" d="M75 0V100"></path>
+      </svg>
+      <div class="drill__good">
+        {range(3).map(() => (
+          <span class="drill__packet" />
+        ))}
+      </div>
+      <div class="drill__bad">
+        {range(9).map(() => (
+          <span class="drill__packet" />
+        ))}
+      </div>
+    </div>
+
+    <div class="edge">
+      <div class="edge__head">
+        <h3 class="edge__name">security edge</h3>
+        <p data-status="edge">{edgeText.quiet}</p>
+      </div>
+      <ul class="edge__filters" role="list">
+        {filters.map((filter) => (
+          <li class="edge__filter" data-filter={filter.id}>
+            <span class="edge__filter-name">{filter.name}</span>
+            <span class="edge__stops">{filter.stops}</span>
+            <span class="edge__count">
+              <span data-status={filter.id}>{filter.blocked.toLocaleString("en-US")}</span>{" "}
+              <span class="edge__unit">blocked</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
 
     <div class="drill__links" aria-hidden="true">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -30,7 +85,7 @@ const centers = [
       </svg>
       {["dc1", "dc2"].map((id) => (
         <div class={`drill__flow drill__flow--${id}`}>
-          {[0, 1, 2, 3].map(() => (
+          {range(4).map(() => (
             <span class="drill__packet" />
           ))}
         </div>
@@ -40,8 +95,13 @@ const centers = [
     <div class="drill__centers">
       {centers.map((dc) => (
         <div class={`dc dc--${dc.id}`}>
-          <h3 class="dc__name">{dc.name}</h3>
-          <p class="dc__role">{dc.role}</p>
+          <div class="dc__head">
+            <h3 class="dc__name">{dc.name}</h3>
+            <p class="dc__role">{dc.role}</p>
+          </div>
+          <p class="dc__status" data-status={dc.id}>
+            {dc.status}
+          </p>
           <ul class="dc__layers" role="list">
             {layers.map((layer) => (
               <li>
@@ -50,23 +110,29 @@ const centers = [
               </li>
             ))}
           </ul>
-          <p class="dc__status" data-status={dc.id}>
-            {dc.status}
-          </p>
         </div>
       ))}
     </div>
+
+    <div class="sites">
+      <p class="sites__status">
+        <span class="drill__key">websites:</span> <span data-status="sites">{rest.sites}</span>
+      </p>
+      <div class="sites__grid" aria-hidden="true">
+        {range(24).map(() => (
+          <span class="sites__site" />
+        ))}
+      </div>
+    </div>
   </div>
 
-  <div class="drill__side">
-    <div class="drill__action">
-      <Button type="button">Take down the primary</Button>
-    </div>
-    <p class="drill__note">A simplified simulation, sped up. Not a real customer's network.</p>
-    <ol class="drill__log" role="log" aria-label="Failover log" data-failover-log>
-      <li>{atRest}</li>
-    </ol>
-  </div>
+  <ol class="drill__log" role="log" aria-label="Event log" data-failover-log>
+    <li>{atRest}</li>
+  </ol>
+
+  <p class="drill__note">
+    A simplified simulation, sped up, with made-up numbers. Not a real customer's network.
+  </p>
 </div>
 
 <script>
@@ -75,6 +141,7 @@ const centers = [
 </script>
 
 <style>
+  /* Phones: buttons, then the map, then the log, so a press never hides what it changes. */
   .drill {
     display: grid;
     gap: 2rem;
@@ -83,40 +150,79 @@ const centers = [
 
   @media (min-width: 60rem) {
     .drill {
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-      gap: 4rem;
-      align-items: center;
+      grid-template:
+        "map controls" auto
+        "map note" auto
+        "map log" 1fr
+        / minmax(0, 3fr) minmax(0, 2fr);
+      gap: 2rem 4rem;
     }
-  }
 
-  /* ---------- The map: the site on top, a line down to each datacenter ---------- */
-  .drill__site {
-    width: fit-content;
-    margin-inline: auto;
-    padding: 0.6rem 1.25rem;
-    border: 1px solid var(--color-slate);
-    border-radius: var(--radius);
-    font-size: var(--text-heading-sm);
+    .drill__controls {
+      grid-area: controls;
+    }
+
+    .drill__map {
+      grid-area: map;
+    }
+
+    .drill__log {
+      grid-area: log;
+    }
+
+    .drill__note {
+      grid-area: note;
+      margin-top: -1rem;
+    }
   }
 
   .drill__key,
   .dc__role,
-  .drill__note {
+  .drill__note,
+  .edge__stops,
+  .edge__unit {
     color: var(--color-ash);
   }
 
-  /* The longest status, "rerouting", so the box never changes width. */
-  .drill__online {
-    display: inline-block;
-    margin-left: 0.5ch;
-    min-width: 9ch;
+  /* ---------- Who is calling: visitors and attackers ---------- */
+  .drill__sources {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .drill__sources p {
+    display: flex;
+    align-items: center;
+    justify-self: center;
+    gap: 0.75rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--color-slate);
+    border-radius: var(--radius);
+  }
+
+  /* Real traffic is a round ember dot; bad traffic is a hollow square, so shape tells them apart. */
+  .drill__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--color-ember);
+  }
+
+  .drill__dot--bad {
+    border: 1px solid var(--color-paper);
+    border-radius: 0;
+    background: none;
   }
 
   /* Clipped sideways only: a packet's moving box would otherwise widen the page. */
   .drill__links {
     position: relative;
     overflow-x: clip;
-    height: clamp(6rem, 5rem + 4vw, 9rem);
+    height: clamp(4rem, 3.5rem + 1.5vw, 5rem);
+  }
+
+  .drill__links--in {
+    height: clamp(3rem, 2.5rem + 1.5vw, 4rem);
   }
 
   .drill__links svg {
@@ -132,6 +238,7 @@ const centers = [
     vector-effect: non-scaling-stroke;
   }
 
+  .drill__link--good,
   .drill[data-state="primary"] .drill__link--dc1,
   .drill:is([data-state="standby"], [data-state="restoring"]) .drill__link--dc2 {
     stroke: var(--color-ember);
@@ -216,11 +323,162 @@ const centers = [
     }
   }
 
+  .drill__good .drill__packet {
+    animation: to-edge-good 1.8s linear infinite;
+  }
+
+  .drill__bad .drill__packet {
+    animation: to-edge-bad 2.7s linear infinite;
+  }
+
+  .drill__bad .drill__packet::before {
+    border: 1px solid var(--color-paper);
+    border-radius: 0;
+    background: none;
+  }
+
+  /* A little bad traffic is always there; an attack is the same thing, everywhere at once. */
+  .drill:not([data-attack]) .drill__bad .drill__packet:not(:first-child) {
+    opacity: 0;
+    animation: none;
+  }
+
+  .drill[data-attack] .drill__bad .drill__packet {
+    animation-duration: 0.9s;
+  }
+
+  .drill__bad .drill__packet:nth-child(1) {
+    --lane: 75%;
+  }
+
+  .drill__bad .drill__packet:nth-child(2) {
+    --lane: 58%;
+    animation-delay: -0.3s;
+  }
+
+  .drill__bad .drill__packet:nth-child(3) {
+    --lane: 90%;
+    animation-delay: -0.55s;
+  }
+
+  .drill__bad .drill__packet:nth-child(4) {
+    --lane: 66%;
+    animation-delay: -0.75s;
+  }
+
+  .drill__bad .drill__packet:nth-child(5) {
+    --lane: 82%;
+    animation-delay: -0.15s;
+  }
+
+  .drill__bad .drill__packet:nth-child(6) {
+    --lane: 96%;
+    animation-delay: -0.4s;
+  }
+
+  .drill__bad .drill__packet:nth-child(7) {
+    --lane: 62%;
+    animation-delay: -0.6s;
+  }
+
+  .drill__bad .drill__packet:nth-child(8) {
+    --lane: 86%;
+    animation-delay: -0.85s;
+  }
+
+  .drill__bad .drill__packet:nth-child(9) {
+    --lane: 70%;
+    animation-delay: -0.45s;
+  }
+
+  @keyframes to-edge-good {
+    from {
+      transform: translate(25%, 0);
+    }
+    to {
+      transform: translate(25%, 100%);
+    }
+  }
+
+  /* Bad packets reach the edge and go no further. */
+  @keyframes to-edge-bad {
+    0% {
+      transform: translate(var(--lane), 0);
+    }
+    80% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(var(--lane), 100%);
+    }
+  }
+
   /* The lit line already says where traffic goes. */
   @media (prefers-reduced-motion: reduce) {
     .drill__packet {
       display: none;
     }
+  }
+
+  /* ---------- The security edge ---------- */
+  .edge {
+    border: 1px solid var(--color-slate);
+    border-radius: var(--radius);
+    background: var(--color-graphite);
+  }
+
+  .drill[data-attack] .edge {
+    border-color: var(--color-paper);
+  }
+
+  .edge__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1rem;
+    padding: 0.75rem clamp(0.6rem, 0.3rem + 1.2vw, 1.25rem);
+  }
+
+  .edge__name {
+    font-size: var(--text-heading-sm);
+  }
+
+  .edge__filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0;
+    border-top: 1px solid var(--color-slate);
+    list-style: none;
+  }
+
+  .edge__filter {
+    display: grid;
+    align-content: start;
+    gap: 0.15rem;
+    padding: 0.75rem clamp(0.6rem, 0.3rem + 1.2vw, 1.25rem);
+    font-size: var(--text-caption);
+  }
+
+  .edge__filter + .edge__filter {
+    border-left: 1px solid var(--color-slate);
+  }
+
+  .edge__filter-name {
+    color: var(--color-fog);
+    font-size: var(--text-body);
+  }
+
+  .edge__filter[data-catching] .edge__filter-name {
+    color: var(--color-paper);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  .edge__count {
+    margin-top: 0.35rem;
+    font-variant-numeric: tabular-nums;
   }
 
   /* ---------- Datacenters ---------- */
@@ -237,6 +495,14 @@ const centers = [
     background: var(--color-graphite);
   }
 
+  .dc__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 1rem;
+  }
+
   .dc__name {
     font-size: var(--text-heading);
   }
@@ -247,9 +513,10 @@ const centers = [
 
   .dc__layers {
     display: grid;
-    gap: 0.35rem;
-    margin-top: 1rem;
-    padding: 0;
+    gap: 0.2rem;
+    margin-top: 0.6rem;
+    padding: 0.6rem 0 0;
+    border-top: 1px solid var(--color-slate);
     list-style: none;
   }
 
@@ -266,12 +533,6 @@ const centers = [
     background: var(--color-ember);
   }
 
-  .dc__status {
-    margin-top: 1rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--color-slate);
-  }
-
   .drill:is([data-state="failing"], [data-state="standby"]) .dc--dc1 {
     border-style: dashed;
     background: var(--color-void);
@@ -285,31 +546,68 @@ const centers = [
     color: var(--color-ash);
   }
 
-  /* ---------- The button and the log ---------- */
-  .drill__action {
+  /* ---------- The websites, all of them, whatever happens above ---------- */
+  .sites {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1rem;
+    padding: 0.9rem clamp(0.9rem, 0.6rem + 1.2vw, 1.5rem);
+    border: 1px solid var(--color-slate);
+    border-radius: var(--radius);
+  }
+
+  .sites__grid {
+    display: grid;
+    grid-template-columns: repeat(12, 8px);
+    gap: 8px;
+  }
+
+  .sites__site {
+    height: 8px;
+    border-radius: 9999px;
+    background: var(--color-ember);
+  }
+
+  .drill[data-state="failing"] .sites__site {
+    background: var(--color-slate);
+  }
+
+  /* ---------- The buttons and the log ---------- */
+  .drill__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
     visibility: hidden;
   }
 
-  .drill[data-ready] .drill__action {
+  .drill[data-ready] .drill__actions {
     visibility: visible;
   }
 
   @media (scripting: none) {
-    .drill__action {
+    .drill__actions {
       display: none;
     }
   }
 
-  /* Room for five lines, two of them wrapped, so the page never moves while the log fills. */
+  /* Room for five lines, so the page never moves while the log fills; narrow phones wrap them. */
   .drill__log {
     display: grid;
     align-content: start;
     gap: 0.35rem;
     min-height: 12rem;
-    margin-top: 1.5rem;
     padding: 0;
     list-style: none;
     color: var(--color-fog);
+  }
+
+  @media (max-width: 24rem) {
+    .drill__log {
+      min-height: 18rem;
+    }
   }
 
   .drill__log :global(li)::before {
@@ -322,7 +620,6 @@ const centers = [
   }
 
   .drill__note {
-    margin-top: 0.75rem;
     font-size: var(--text-caption);
   }
 </style>

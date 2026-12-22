@@ -28,9 +28,11 @@ const decade = capitalise(decadePhrase(years));
     <Slideshow slot="bleed" />
   </Section>
 
-  <Section tone="carbon" prompt="failover" id="failover" aria-labelledby="failover-title">
-    <h2 id="failover-title">Take down a datacenter</h2>
-    <p class="lede">My job is making sure nobody notices when this happens. Go on, try it.</p>
+  <Section tone="carbon" prompt="uptime" id="failover" aria-labelledby="failover-title">
+    <h2 id="failover-title">Try to take it down</h2>
+    <p class="lede">
+      Cut the power, launch an attack, or do both at once. My job is making sure nobody notices.
+    </p>
     <Failover />
   </Section>
 

@@ -228,6 +228,13 @@ const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`)
       }
     }
 
+    /* The smallest phones: a smaller mark, so the toggle stays on the same row. */
+    @media (max-width: 22.49rem) {
+      .brand :global(.brand__lettering) {
+        height: 18px;
+      }
+    }
+
     @media (scripting: enabled) {
       .site-nav:not(.is-open) {
         display: none;
