@@ -1,52 +1,66 @@
 ---
-// Why the site is called evilist: a three-line fable (told in full in the note), then the real reason.
-const fable = [
-  "The hero had to choose: save the city, or save the people waiting at home. The hero chose the city, and got a statue.",
-  "The evilist was given the same choice, and went looking for whoever made the rules.",
-  "Everyone got home that night. Nobody built a statue.",
-];
+// Why the site is called evilist: the choice behind the name, large, then Marcus's reasons.
+// The note has the longer version and a fable.
 ---
 
 <h2 id="why-title">Why “evilist”?</h2>
-<div class="fable">
-  {fable.map((line) => (
-    <p>{line}</p>
-  ))}
+<div class="why">
+  <p class="why__choice">
+    The hero gives up the people they love to save the world, and we call it good. The villain gives
+    up the world to save the people they love, and we call it evil.{" "}
+    <span class="why__mine">I always understood the villain.</span>
+  </p>
+  <div class="why__reasons">
+    <p>
+      Not the cruelty. Hurting people who did nothing to you isn't strength, and no goal excuses it.
+      But take the cruelty away and look at what's left: an underdog who knows exactly who they're
+      fighting for, and doesn't stop when it gets hard.
+    </p>
+    <p>
+      I'm built that way too. If someone I care about needs me, they come before people I've never
+      met. And I know the underdog's side of it: I started on a support line with no degree, and
+      taught myself the rest.
+    </p>
+    <p>
+      So I took the villain's name and kept the good part. The loyalty. The refusal to quit. When
+      you count on me, that's what you get.
+    </p>
+    <p>
+      <a href="/notes/why-evilist">Read the longer version</a>
+    </p>
+  </div>
 </div>
-<p class="why">
-  I've always rooted for the underdog, and in anime that's often the villain. Not for the harm they
-  do, but because they won't quit, and they never trade away the people they care about. That's how
-  I look after the people who count on me.
-</p>
-<p class="why">
-  <a href="/notes/why-evilist">Read the whole story</a>
-</p>
 
 <style>
-  .fable {
+  .why {
     display: grid;
-    gap: 1.25rem;
-    max-width: 52rem;
+    gap: 2rem 4rem;
     margin-top: 2rem;
+  }
+
+  @media (min-width: 60rem) {
+    .why {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
+  .why__choice {
+    max-width: 40rem;
+    color: var(--color-ash);
     font-size: clamp(1.25rem, 1rem + 1.1vw, 1.875rem);
     line-height: 1.4;
   }
 
-  .fable p {
-    max-width: none;
-    color: var(--color-ash);
-  }
-
-  .fable p:last-child {
+  .why__mine {
+    display: block;
+    margin-top: 1.25rem;
     color: var(--color-paper);
   }
 
-  .why {
-    margin-top: 2rem;
+  .why__reasons {
+    display: grid;
+    gap: 1.25rem;
+    align-content: start;
     color: var(--color-fog);
-  }
-
-  .why + .why {
-    margin-top: 1rem;
   }
 </style>
