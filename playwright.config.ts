@@ -16,7 +16,8 @@ export default defineConfig({
   webServer: {
     // Run node directly: the pnpm wrapper doesn't forward Playwright's shutdown signal,
     // which left the server orphaned and the runner hanging.
-    command: "node ./dist/server/entry.mjs",
+    // The import puts a made-up WoW character in place for /now before the server starts.
+    command: "node --import ./e2e/seed-wow.mjs ./dist/server/entry.mjs",
     gracefulShutdown: { signal: "SIGTERM", timeout: 5000 },
     url: `${baseURL}/healthz`,
     reuseExistingServer: false,
@@ -25,6 +26,10 @@ export default defineConfig({
       PORT: String(PORT),
       CONTACT_DRY_RUN: "true",
       SENDGRID_API_KEY: "test",
+      // No key, so the tests can never reach Blizzard.
+      BLIZZARD_CLIENT_ID: "",
+      BLIZZARD_CLIENT_SECRET: "",
+      WOW_CACHE_DIR: ".cache/wow-e2e",
     },
   },
   projects: [

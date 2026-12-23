@@ -1,6 +1,10 @@
 ---
 // /now (spec §7.1): what Marcus is running, playing, watching and building right now.
-// Everything comes from src/data/now.ts. The rig still is this page's hero, so it loads eagerly.
+// Everything comes from src/data/now.ts, except the WoW character: the server keeps a copy of what
+// Blizzard has (src/lib/wow), so this page renders per request. No copy, no panel.
+// The rig still is this page's hero, so it loads eagerly.
+export const prerender = false;
+
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Section from "../components/ui/Section.astro";
 import Panel from "../components/ui/Panel.astro";
@@ -9,8 +13,13 @@ import KeyValue from "../components/ui/KeyValue.astro";
 import LogBars from "../components/ui/LogBars.astro";
 import Still from "../components/ui/Still.astro";
 import NowColumns from "../components/home/NowColumns.astro";
+import WowPanel from "../components/now/WowPanel.astro";
+import { wow } from "../lib/wow";
 import rig from "../images/rig.webp";
 import { now } from "../data/now";
+
+wow.start();
+const character = (await wow.current())?.character;
 
 const rows = [
   { key: "training", value: now.training.line },
@@ -45,6 +54,7 @@ const rows = [
         <h2 class="visually-hidden">Rig, games and anime</h2>
         <NowColumns />
       </Panel>
+      {character && <WowPanel character={character} />}
       <Panel>
         <h2 class="visually-hidden">Training, learning and building</h2>
         <KeyValue rows={rows} />

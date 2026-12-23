@@ -5,7 +5,7 @@ import { render } from "../render";
 describe("Footer", () => {
   it("renders arrow links whose arrow is hidden from assistive tech", async () => {
     const html = await render(Footer);
-    for (const label of ["github", "linkedin", "rss"]) {
+    for (const label of ["github", "linkedin", "rss", "privacy"]) {
       expect(html).toMatch(new RegExp(`<span aria-hidden="true"[^>]*>→ </span>${label}</a>`));
     }
   });

@@ -22,6 +22,13 @@
   /* Accent: 5.6:1 on void. Fills carry void text (paper on ember is 3.3:1). */
   --color-ember: #da5c2c;
 
+  /* World of Warcraft item rarities, for item names in the /now character panel only. The game's
+     hues, lightened where needed so each passes 4.5:1 on graphite. */
+  --color-rarity-uncommon: #1eff00;
+  --color-rarity-rare: #4f9df5;
+  --color-rarity-epic: #bf7af7;
+  --color-rarity-legendary: #ff8000;
+
   /* Type: one monospaced face for everything. --font-jetbrains is set by <Font> in Head.astro. */
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
 

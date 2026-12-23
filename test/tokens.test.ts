@@ -76,6 +76,14 @@ describe("design tokens", () => {
     }
   });
 
+  it("keeps the WoW rarity colours AA on every surface", () => {
+    for (const surface of ["void", "carbon", "graphite"]) {
+      for (const rarity of ["uncommon", "rare", "epic", "legendary"]) {
+        expect(contrast(color(`rarity-${rarity}`), color(surface))).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it("puts void text on ember fills, because paper on ember fails AA", () => {
     expect(contrast(color("void"), color("ember"))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(color("paper"), color("ember"))).toBeLessThan(4.5);

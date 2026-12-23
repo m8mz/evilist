@@ -159,6 +159,7 @@ test("/now lists the rig, the games, the anime and what Marcus is building", asy
   // Headings descend in order: h1, then an h2 per panel, then the column heads.
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
     "Rig, games and anime",
+    "Champion Test Rogue",
     "Training, learning and building",
   ]);
   await expect(page.getByRole("heading", { level: 3 })).toHaveText(["rig", "playing", "watching"]);
@@ -178,6 +179,80 @@ test("/now leads with the rig still as its eager hero", async ({ page }) => {
   await expect(img).toHaveAttribute("fetchpriority", "high");
   await expect(img).toHaveAttribute("width", /^\d+$/);
   await expect(img).toHaveAttribute("height", /^\d+$/);
+});
+
+test.describe("the WoW character on /now", () => {
+  test("shows the picture, the gear and the numbers, and credits Blizzard", async ({ page }) => {
+    const elsewhere: string[] = [];
+    page.on("request", (r) => {
+      if (!/^(data:|http:\/\/127\.0\.0\.1)/.test(r.url())) elsewhere.push(r.url());
+    });
+    await page.goto("/now");
+    const wow = page.locator("[data-wow]");
+    await expect(wow).toContainText("Level 60 Undead Rogue <Testers>");
+    await expect(wow.locator("[data-wow-item]")).toHaveCount(5);
+    await expect(wow.locator(".wow__numbers dt")).toHaveText([
+      "health",
+      "crit",
+      "latest",
+      "mining",
+    ]);
+    await expect(wow).toContainText("Data and images from Blizzard Entertainment");
+    for (const img of await wow.locator("img").all()) {
+      await img.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
+        .toBe(true);
+    }
+    expect(elsewhere).toEqual([]);
+  });
+
+  test("opens an item's card on hover or tap, on screen, and closes it with Escape", async ({
+    page,
+    hasTouch,
+  }) => {
+    await page.goto("/now");
+    const items = page.locator("[data-wow-item]");
+    for (const at of [0, 4]) {
+      const button = items.nth(at);
+      const card = page.locator(`#wow-item-${at}`);
+      await button.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      if (!hasTouch) await page.mouse.move(0, 0); // or it rests on the item that scrolled in
+      await expect(card).toBeHidden();
+      if (hasTouch) await button.tap();
+      else await button.hover();
+      await expect(card).toBeVisible();
+      await expect(card).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Escape");
+      await expect(card).toBeHidden();
+    }
+  });
+
+  test("opens the card on keyboard focus", async ({ page }) => {
+    await page.goto("/now");
+    const button = page.locator("[data-wow-item]").first();
+    await button.focus();
+    await expect(page.locator("#wow-item-0")).toBeVisible();
+    await expect(button).toHaveAccessibleDescription(/epic, main hand, dagger.*Chance on hit/);
+  });
+
+  test("serves only the images it saved", async ({ page, request }) => {
+    await page.goto("/now");
+    const src = await page.locator(".wow__stage img").getAttribute("src");
+    const res = await request.get(src!);
+    expect(res.headers()["content-type"]).toBe("image/webp");
+    expect(res.headers()["cache-control"]).toBe("public, max-age=86400");
+    for (const path of ["/wow/0000000000000000.webp", "/wow/character.json", "/wow/__proto__"]) {
+      expect((await request.get(path)).status(), path).toBe(404);
+    }
+  });
+});
+
+test("/privacy covers the contact form and the Blizzard data", async ({ page }) => {
+  await page.goto("/privacy");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy");
+  await expect(page.locator("main")).toContainText("SendGrid delivers that email");
+  await expect(page.locator("main")).toContainText("Blizzard Entertainment's API");
 });
 
 test.describe("machine-readable files", () => {
@@ -200,6 +275,7 @@ test.describe("machine-readable files", () => {
     expect(sitemap).toContain("https://evilist.io/notes/ten-years-t1-to-architect");
     expect(sitemap).toContain("https://evilist.io/resume");
     expect(sitemap).toContain("https://evilist.io/now");
+    expect(sitemap).toContain("https://evilist.io/privacy");
     expect(await (await request.get("/robots.txt")).text()).toContain(
       "Sitemap: https://evilist.io/sitemap-index.xml",
     );

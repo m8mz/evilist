@@ -9,7 +9,7 @@ import tailwindcss from "@tailwindcss/vite";
 const isDevServer = process.argv.includes("dev");
 
 // Static by default. Only pages with `export const prerender = false`
-// (the contact page) and the /_actions/* endpoint run on the Node server.
+// (/contact, /now, /wow/* and /healthz) and the /_actions/* endpoint run on the Node server.
 export default defineConfig({
   site: "https://evilist.io",
   // One canonical form per page. The adapter's static-header lookup (CSP) only matches the
@@ -52,6 +52,18 @@ export default defineConfig({
         default: "no-reply@evilist.co",
       }),
       CONTACT_DRY_RUN: envField.boolean({ context: "server", access: "secret", default: false }),
+      // The WoW character on /now. Without a key the panel shows a saved copy, or nothing.
+      BLIZZARD_CLIENT_ID: envField.string({ context: "server", access: "secret", optional: true }),
+      BLIZZARD_CLIENT_SECRET: envField.string({
+        context: "server",
+        access: "secret",
+        optional: true,
+      }),
+      WOW_CACHE_DIR: envField.string({
+        context: "server",
+        access: "secret",
+        default: ".cache/wow-site",
+      }),
       PUBLIC_DISCORD_INVITE_URL: envField.string({
         context: "client",
         access: "public",

@@ -1,0 +1,64 @@
+---
+// Privacy page: what the contact form does with a message, and the Blizzard data on /now (their
+// API terms ask for one). Keep it true: change it whenever either of those changes.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Section from "../components/ui/Section.astro";
+---
+
+<BaseLayout
+  title="Privacy"
+  description="What this site does with your information: no cookies, no analytics, no tracking."
+>
+  <Section prompt="privacy">
+    <h1 class="privacy__title">Privacy</h1>
+    <div class="privacy">
+      <p>This site has no accounts, no ads and no analytics, and it doesn't track you.</p>
+
+      <h2>When you send me a message</h2>
+      <p>
+        The contact form emails me what you typed: your name, your email address, your message, and
+        your company, role or budget if you filled them in. SendGrid delivers that email. The site
+        keeps no copy of its own, and I only use your details to reply to you.
+      </p>
+      <p>
+        To stop spam, the server remembers your IP address in memory for about ten minutes after you
+        send the form.
+      </p>
+      <p>
+        Want your message deleted? <a href="/contact">Ask me</a> and I'll delete it.
+      </p>
+
+      <h2>Server logs</h2>
+      <p>
+        Like most web servers, mine may log requests: the IP address, the page and the time. I only
+        use those logs to keep the site running and secure.
+      </p>
+
+      <h2>World of Warcraft data</h2>
+      <p>
+        The character on <a href="/now">my now page</a> is mine. My server gets its data and images
+        from Blizzard Entertainment's API and deletes any copy that is 30 days old. Your browser
+        loads all of it from this site, so Blizzard learns nothing about your visit.
+      </p>
+    </div>
+  </Section>
+</BaseLayout>
+
+<style>
+  .privacy__title {
+    font-size: var(--text-display);
+    line-height: var(--leading-display);
+  }
+
+  .privacy {
+    display: grid;
+    gap: 1rem;
+    max-width: var(--measure);
+    margin-top: 1.5rem;
+  }
+
+  .privacy h2 {
+    margin-top: 1.5rem;
+    font-size: var(--text-heading);
+  }
+</style>

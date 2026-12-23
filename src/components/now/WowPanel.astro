@@ -1,0 +1,382 @@
+---
+// Marcus's World of Warcraft: Forever character, like the game's inspect window: the picture, the
+// gear and a few numbers. Every item opens a card on hover, focus or tap (scripts/wow-panel.ts).
+// It never says when Marcus last played or when the data was fetched: employers read this page.
+import TerminalFrame from "../ui/TerminalFrame.astro";
+import { WOW_SLUG } from "../../lib/wow/blizzard";
+import type { WowCharacter } from "../../lib/wow/character";
+
+interface Props {
+  character: WowCharacter;
+}
+
+const { character: c } = Astro.props;
+const src = (key: string) => `/wow/${key}.webp`;
+const known = ["uncommon", "rare", "epic", "legendary"];
+const rarity = (quality: string) => (known.includes(quality) ? quality : undefined);
+const talents = c.talents.map((t) => `${t.name} ${t.points}`).join(" / ");
+const facts = [
+  ...(c.latest ? [{ label: "latest", value: c.latest }] : []),
+  ...c.professions.map((p) => ({ label: p.name.toLowerCase(), value: String(p.skill) })),
+];
+---
+
+<section class="wow" aria-labelledby="wow-name" data-wow>
+  <TerminalFrame title="~/now/character">
+    <div class:list={["wow__body", { "wow__body--plain": !c.render }]}>
+      {c.render && (
+        <div class="wow__stage">
+          <img
+            src={src(c.render.key)}
+            width={c.render.width}
+            height={c.render.height}
+            alt={`${c.name}, a ${c.summary.toLowerCase()}, in full gear`}
+            loading="lazy"
+            decoding="async"
+            data-tilt
+          />
+        </div>
+      )}
+      <div class="wow__sheet">
+        <p class="wow__game">World of Warcraft: Forever</p>
+        <h2 id="wow-name" class="wow__name">
+          {c.name}
+        </h2>
+        <p class="wow__who">
+          {c.summary} {c.guild && <span class="wow__guild">&lt;{c.guild}&gt;</span>}
+        </p>
+        {talents && <p class="wow__talents">{talents}</p>}
+
+        <ul class="wow__gear" role="list" aria-label="Equipped gear">
+          {c.items.map((item, i) => (
+            <li class="wow__item">
+              <button
+                type="button"
+                class="wow__slot"
+                aria-describedby={`wow-item-${i}`}
+                data-rarity={rarity(item.quality)}
+                data-wow-item
+              >
+                {item.icon ? (
+                  <img
+                    src={src(item.icon.key)}
+                    width={item.icon.width}
+                    height={item.icon.height}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <span class="wow__blank" aria-hidden="true">
+                    ?
+                  </span>
+                )}
+                <span class="wow__item-name">{item.name}</span>
+              </button>
+              <div id={`wow-item-${i}`} class="wow__card" role="tooltip">
+                <p class="wow__card-name" data-rarity={rarity(item.quality)}>
+                  {item.name}
+                </p>
+                <p class="wow__card-kind">
+                  {[item.quality, item.slot, item.kind].filter(Boolean).join(", ").toLowerCase()}
+                </p>
+                {item.stats.map((line) => (
+                  <p>{line}</p>
+                ))}
+                {item.enchants.map((line) => (
+                  <p class="wow__card-enchant">{line}</p>
+                ))}
+                {item.effects.map((line) => (
+                  <p>{line}</p>
+                ))}
+                {item.set && <p class="wow__card-kind">set: {item.set}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <dl class="wow__numbers">
+      {c.stats.map(({ value, label }) => (
+        <div>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+      {facts.map(({ value, label }) => (
+        <div>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  </TerminalFrame>
+  <p class="wow__source">
+    Data and images from Blizzard Entertainment, who don't endorse this site.{" "}
+    <a
+      href={`https://www.wowhead.com/forever/character/us-${WOW_SLUG}`}
+      rel="noopener"
+      target="_blank"
+    >
+      View on Wowhead
+    </a>
+  </p>
+</section>
+
+<script>
+  import { initWowPanel } from "../../scripts/wow-panel";
+  document.querySelectorAll<HTMLElement>("[data-wow]").forEach(initWowPanel);
+</script>
+
+<style>
+  /* The cards hang over the frame's edge. */
+  .wow :global(.term) {
+    overflow: visible;
+  }
+
+  .wow__body {
+    display: grid;
+  }
+
+  /* Pure void behind the figure: the glow around a dagger is a dark smudge on any grey. */
+  .wow__stage {
+    display: grid;
+    place-items: center;
+    padding: 1.5rem 1rem 0.5rem;
+    background: var(--color-void);
+    perspective: 900px;
+  }
+
+  .wow__stage img {
+    width: auto;
+    max-width: 100%;
+    height: 20rem;
+    object-fit: contain;
+  }
+
+  .wow__sheet {
+    padding: 1.25rem 1rem 1.5rem;
+  }
+
+  .wow__game,
+  .wow__talents,
+  .wow__source {
+    font-size: var(--text-caption);
+    color: var(--color-ash);
+  }
+
+  .wow__name {
+    margin-top: 0.25rem;
+    font-size: var(--text-heading-lg);
+    line-height: var(--leading-display);
+  }
+
+  .wow__who {
+    margin-top: 0.25rem;
+  }
+
+  .wow__guild {
+    color: var(--color-fog);
+    white-space: nowrap;
+  }
+
+  /* Phones: a grid of icons. The names are still there for screen readers. */
+  .wow__gear {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .wow__slot {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-paper);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: left;
+    cursor: help;
+  }
+
+  .wow__slot img,
+  .wow__blank {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    border: 1px solid currentColor;
+    border-radius: var(--radius);
+  }
+
+  [data-rarity="uncommon"] {
+    color: var(--color-rarity-uncommon);
+  }
+  [data-rarity="rare"] {
+    color: var(--color-rarity-rare);
+  }
+  [data-rarity="epic"] {
+    color: var(--color-rarity-epic);
+  }
+  [data-rarity="legendary"] {
+    color: var(--color-rarity-legendary);
+  }
+
+  .wow__item-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Phones: the card spans the grid, so it can't run off the screen. Without a `top` it stays
+     where it would have been: right under the icon that was tapped. */
+  .wow__card {
+    position: absolute;
+    z-index: 2;
+    inset-inline: 0;
+    visibility: hidden;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--color-slate);
+    border-radius: var(--radius);
+    background: var(--color-graphite);
+    font-size: 13px;
+    line-height: 1.55;
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+
+  .wow__item:hover .wow__card,
+  .wow__slot:focus ~ .wow__card {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  /* Escape puts the card away without moving the mouse or the focus. */
+  .wow__item[data-dismissed] .wow__card {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .wow__card-name {
+    font-size: var(--text-body);
+  }
+
+  .wow__card-kind {
+    color: var(--color-ash);
+  }
+
+  .wow__card-enchant {
+    color: var(--color-rarity-uncommon);
+  }
+
+  .wow__numbers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1.5rem;
+    padding: 1rem;
+    border-top: 1px solid var(--color-iron);
+  }
+
+  .wow__numbers dt {
+    font-size: var(--text-caption);
+    color: var(--color-ash);
+  }
+
+  .wow__source {
+    margin-top: 0.75rem;
+  }
+
+  .wow__source a {
+    white-space: nowrap;
+  }
+
+  @media (min-width: 40rem) {
+    .wow__sheet {
+      padding: 1.75rem;
+    }
+
+    .wow__gear {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.375rem 1.5rem;
+    }
+
+    .wow__item {
+      position: relative;
+    }
+
+    .wow__slot {
+      min-height: 2.75rem;
+    }
+
+    .wow__slot img,
+    .wow__blank {
+      width: 2.25rem;
+    }
+
+    .wow__item-name {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+      white-space: normal;
+    }
+
+    .wow__slot:hover .wow__item-name {
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+
+    .wow__card {
+      inset-inline: 0 auto;
+      width: 20rem;
+    }
+
+    .wow__item:nth-child(even) .wow__card {
+      inset-inline: auto 0;
+    }
+
+    .wow__numbers {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding: 1.25rem 1.75rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .wow__body:not(.wow__body--plain) {
+      grid-template-columns: 22rem minmax(0, 1fr);
+    }
+
+    .wow__stage {
+      padding: 1.5rem;
+      border-right: 1px solid var(--color-iron);
+    }
+
+    .wow__stage img {
+      height: 30rem;
+    }
+
+    .wow__numbers {
+      grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wow__card {
+      transition: none;
+    }
+  }
+</style>
