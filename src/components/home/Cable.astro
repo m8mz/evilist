@@ -1,0 +1,146 @@
+---
+// The page cable: an Ethernet cable down the edges of the home page, behind the content. Scrolling
+// sends a light along it, each section's port comes on as the light arrives, and the plug seats in
+// the last one. Decorative: scripts/cable.ts draws it, so without JavaScript there is none.
+---
+
+<svg class="cable" aria-hidden="true" focusable="false" data-cable>
+  <path class="cable__jacket" data-cable-jacket></path>
+  <path class="cable__core" data-cable-core></path>
+  <g data-cable-pieces></g>
+  <g data-cable-ports></g>
+  <g class="cable__head" data-cable-head>
+    <g class="cable__streak" data-cable-streak>
+      <path d="M0 0H-46M-8 -5H-34M-8 5H-28"></path>
+    </g>
+    <circle r="3.5"></circle>
+  </g>
+</svg>
+
+<script>
+  import { initCable } from "../../scripts/cable";
+  initCable();
+</script>
+
+<style is:global>
+  /* The layer sits above the bands' backgrounds and below everything in them. */
+  main:has(> .cable) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  main:has(> .cable) > .band > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .cable {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    overflow: hidden;
+    pointer-events: none;
+    fill: none;
+  }
+
+  .cable:not([data-ready]) {
+    visibility: hidden;
+  }
+
+  .cable__jacket {
+    stroke: var(--color-slate);
+    stroke-width: 6;
+  }
+
+  .cable__core {
+    stroke: var(--color-graphite);
+    stroke-width: 4;
+  }
+
+  .cable__piece {
+    stroke: var(--color-ember);
+    stroke-width: 2;
+    opacity: 0;
+    transition: opacity 250ms ease-out;
+  }
+
+  .cable__piece.is-lit {
+    opacity: 1;
+  }
+
+  .cable__head {
+    opacity: 0;
+    fill: var(--color-paper);
+    transition: opacity 200ms ease-out;
+  }
+
+  .cable__head.is-moving {
+    opacity: 1;
+  }
+
+  .cable__streak {
+    stroke: var(--color-paper);
+    stroke-width: 1.5;
+  }
+
+  .cable__box {
+    fill: var(--color-carbon);
+    stroke: var(--color-slate);
+  }
+
+  .cable__pins {
+    stroke: var(--color-steel);
+  }
+
+  .cable__led {
+    fill: var(--color-ember);
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+  }
+
+  .is-on > .cable__led {
+    opacity: 1;
+  }
+
+  /* The impact lines of a manga panel, once, as a port comes on. */
+  .cable__burst {
+    stroke: var(--color-paper);
+    stroke-width: 1.5;
+    opacity: 0;
+  }
+
+  .is-on > .cable__burst {
+    animation: cable-burst 450ms ease-out;
+  }
+
+  @keyframes cable-burst {
+    0% {
+      opacity: 1;
+      transform: scale(0.4);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.5);
+    }
+  }
+
+  .cable__plug {
+    fill: var(--color-fog);
+    transform: translateY(-16px);
+    transition: transform 180ms cubic-bezier(0.3, 0, 0.2, 1.6);
+  }
+
+  .is-on > .cable__plug {
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cable__head,
+    .cable__burst {
+      display: none;
+    }
+  }
+</style>

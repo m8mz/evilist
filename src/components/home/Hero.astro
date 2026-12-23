@@ -1,14 +1,15 @@
 ---
 // Hero: Marcus's name and role, then his story as the headline, the pitch and two actions. Beside
 // it, the portrait in a terminal window with the site's htop meters under it, over the stack drawn
-// as a network. A 1px iron rule divides the two like a tmux split. scripts/hero.ts wires the live
-// parts.
+// as a network. Around the copy, hundreds of tiny website windows. A 1px iron rule divides the two
+// like a tmux split. scripts/hero.ts wires the live parts.
 import { Image } from "astro:assets";
 import Button from "../ui/Button.astro";
 import Prompt from "../ui/Prompt.astro";
 import RankChip from "../ui/RankChip.astro";
 import TerminalFrame from "../ui/TerminalFrame.astro";
 import HtopScreen from "./HtopScreen.astro";
+import SiteLights from "./SiteLights.astro";
 import StackNetwork from "./StackNetwork.astro";
 import authorPic from "../../images/author-pic.webp";
 import { headline, heroPitch, site } from "../../data/site";
@@ -20,25 +21,38 @@ const pitch = heroPitch(decadePhrase(yearsOfExperience()));
 <section class="hero" aria-labelledby="hero-title" data-hero>
   <div class="wrap hero__grid">
     <div class="hero__copy">
+      <div class="hero__pane hero__pane--sites" aria-hidden="true" inert>
+        <SiteLights />
+      </div>
       <div class="hero__text">
-        <Prompt path="marcus" cursor />
-        <h1 id="hero-title" class="hero__name">
+        <div data-clear>
+          <Prompt path="marcus" cursor />
+        </div>
+        <h1 id="hero-title" class="hero__name" data-clear>
           {site.name}
         </h1>
-        <p class="hero__role">
+        <p class="hero__role" data-clear>
           {site.role}, {site.location}
         </p>
-        <p class="hero__headline">
+        <p class="hero__headline" data-clear>
           <span class="hero__before">{headline.before} </span>
           {headline.now}
         </p>
-        <p class="hero__pitch">{pitch}</p>
-        <div class="hero__actions">
+        <p class="hero__pitch" data-clear>
+          {pitch}
+        </p>
+        <div class="hero__actions" data-clear>
           <Button href="#journey">See the journey</Button>
           <Button href="/resume" variant="ghost">
             Read the resume
           </Button>
         </div>
+        <p class="hero__sites" data-clear>
+          Every window is a website. Knock some out.
+          <span class="hero__sites-status" aria-hidden="true" data-sites-status>
+            all online
+          </span>
+        </p>
       </div>
     </div>
 
@@ -122,8 +136,17 @@ const pitch = heroPitch(decadePhrase(yearsOfExperience()));
     border-top: 1px solid var(--color-iron);
   }
 
+  .hero__pane--sites {
+    inset: calc(-1 * var(--hero-pt)) calc(-1 * var(--hero-edge)) calc(-0.5 * var(--hero-gap));
+  }
+
   /* Side by side: the divider runs down the middle of the grid gap. */
   @media (min-width: 60rem) {
+    .hero__pane--sites {
+      inset: calc(-1 * var(--hero-pt)) calc(-0.5 * var(--hero-gap)) calc(-1 * var(--hero-pb))
+        calc(-1 * var(--hero-edge));
+    }
+
     .hero__pane--net {
       inset: calc(-1 * var(--hero-pt)) calc(-1 * var(--hero-edge)) calc(-1 * var(--hero-pb))
         calc(-0.5 * var(--hero-gap));
@@ -189,6 +212,25 @@ const pitch = heroPitch(decadePhrase(yearsOfExperience()));
     flex-wrap: wrap;
     gap: 1rem;
     margin-top: 2rem;
+  }
+
+  /* Says what the windows are; without them (no JavaScript) it would make no sense. */
+  .hero__sites {
+    display: none;
+    margin-top: 2rem;
+    color: var(--color-ash);
+    font-size: var(--text-caption);
+  }
+
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .hero__sites {
+      display: block;
+    }
+  }
+
+  .hero__sites-status {
+    display: block;
+    color: var(--color-fog);
   }
 
   .hero__portrait {

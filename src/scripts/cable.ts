@@ -1,0 +1,149 @@
+// Draws the page cable (Cable.astro) around the sections as they are laid out, and lights it as the
+// page scrolls. Only opacity and transforms change while scrolling; the page's scroll is never held.
+import { buildRoute, lengthAtY, pieces, pointAt, toPath, type Route } from "./cable-path";
+
+const SVG = "http://www.w3.org/2000/svg";
+const PIECE = 48;
+
+const svgEl = (name: string, attrs: Record<string, string>): SVGElement => {
+  const el = document.createElementNS(SVG, name);
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+  return el;
+};
+
+const BURST = Array.from({ length: 10 }, (_, i) => {
+  const a = (i / 10) * 2 * Math.PI;
+  const [from, to] = [16, i % 2 ? 24 : 31];
+  return `M${(from * Math.cos(a)).toFixed(1)} ${(from * Math.sin(a)).toFixed(1)}L${(to * Math.cos(a)).toFixed(1)} ${(to * Math.sin(a)).toFixed(1)}`;
+}).join("");
+
+function drawPort(x: number, y: number, scale: number, last: boolean): SVGElement {
+  const place = svgEl("g", { transform: `translate(${x} ${y}) scale(${scale})` });
+  const port = svgEl("g", { class: "cable__port", "data-cable-port": "" });
+  if (last) {
+    // The plug comes down into the last socket, drawn over it.
+    port.append(svgEl("path", { class: "cable__plug", d: "M-3 -16H3V-10H5V3H-5V-10H-3Z" }));
+  }
+  port.append(
+    svgEl("rect", { class: "cable__box", x: "-10", y: "-8", width: "20", height: "17", rx: "2" }),
+    svgEl("path", { class: "cable__pins", d: "M-4.5 -4V1M-1.5 -4V1M1.5 -4V1M4.5 -4V1" }),
+    svgEl("rect", { class: "cable__led", x: "-7", y: "4", width: "4", height: "2.5" }),
+    svgEl("rect", { class: "cable__led", x: "3", y: "4", width: "4", height: "2.5" }),
+    svgEl("path", { class: "cable__burst", d: BURST }),
+  );
+  place.append(port);
+  return place;
+}
+
+export function initCable(): void {
+  const svg = document.querySelector<SVGSVGElement>("[data-cable]");
+  const main = svg?.parentElement;
+  const hero = main?.querySelector<HTMLElement>("[data-hero]");
+  if (!svg || !main || !hero) return;
+  const part = (name: string) => svg.querySelector<SVGElement>(`[data-cable-${name}]`)!;
+  const [jacket, core, pieceLayer, portLayer, head, streak] = [
+    "jacket",
+    "core",
+    "pieces",
+    "ports",
+    "head",
+    "streak",
+  ].map(part) as [SVGElement, SVGElement, SVGElement, SVGElement, SVGElement, SVGElement];
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+  let route: Route;
+  let lit: { el: SVGElement; end: number }[] = [];
+  let ports: Element[] = [];
+  let total = 0;
+  let at = 0;
+  let frame = 0;
+  let then = 0;
+
+  const target = () => {
+    if (reduced.matches) return total;
+    const room = document.documentElement.scrollHeight - innerHeight;
+    if (scrollY < 4) return 0;
+    if (scrollY >= room - 4) return total;
+    return lengthAtY(route, scrollY + innerHeight * 0.6 - main.offsetTop);
+  };
+
+  const paint = (speed: number) => {
+    for (const piece of lit) piece.el.classList.toggle("is-lit", piece.end <= at + 1);
+    ports.forEach((port, i) => port.classList.toggle("is-on", route.ports[i]! <= at + 1));
+    const p = pointAt(route, at);
+    const angle = speed < 0 ? p.angle + 180 : p.angle;
+    head.setAttribute("transform", `translate(${p.x} ${p.y}) rotate(${angle})`);
+    streak.setAttribute("transform", `scale(${Math.min(2.5, Math.abs(speed) / 1.2)} 1)`);
+    head.classList.toggle("is-moving", Math.abs(speed) > 0.02);
+  };
+
+  const tick = (now: number) => {
+    const dt = Math.min(50, Math.max(1, now - then));
+    then = now;
+    const gap = target() - at;
+    if (Math.abs(gap) < 0.5) {
+      at += gap;
+      frame = 0;
+      paint(0);
+      return;
+    }
+    const move = gap * (1 - Math.exp(-dt / 140));
+    at += move;
+    paint(move / dt);
+    frame = requestAnimationFrame(tick);
+  };
+  const wake = () => {
+    if (frame || !route) return;
+    then = performance.now();
+    frame = requestAnimationFrame(tick);
+  };
+
+  let size = "";
+  const layOut = () => {
+    const width = main.clientWidth;
+    const next = `${width}x${main.offsetHeight}`;
+    if (next === size) return;
+    size = next;
+    const bands = [...main.querySelectorAll<HTMLElement>(":scope > .band")];
+    const origin = main.getBoundingClientRect().top;
+    const wrap = bands[0]!.querySelector<HTMLElement>(".wrap")!;
+    const edge = wrap.getBoundingClientRect().left + parseFloat(getComputedStyle(wrap).paddingLeft);
+    const inset = Math.min(edge / 2, 72);
+    const stops = bands.map((band) => {
+      const top = band.getBoundingClientRect().top - origin;
+      return { top, port: top + parseFloat(getComputedStyle(band).paddingTop) + 10 };
+    });
+    // Keep the light where it was, as a share of the cable, when the page changes size.
+    const share = total ? at / total : 0;
+    route = buildRoute(stops, {
+      left: inset,
+      right: width - inset,
+      start: hero.getBoundingClientRect().bottom - origin - 1,
+      loop: inset >= 40 ? 18 : 0,
+    });
+    total = route.lengths.at(-1)!;
+    at = share * total;
+    const d = toPath(route.points);
+    jacket.setAttribute("d", d);
+    core.setAttribute("d", d);
+    lit = pieces(route, PIECE).map(({ d, end }) => ({
+      el: svgEl("path", { class: "cable__piece", d }),
+      end,
+    }));
+    pieceLayer.replaceChildren(...lit.map((piece) => piece.el));
+    const scale = Math.min(1, (inset * 1.6) / 20);
+    const drawn = route.ports.map((length, i) => {
+      const p = pointAt(route, length);
+      return drawPort(p.x, p.y, scale, i === route.ports.length - 1);
+    });
+    ports = drawn.map((port) => port.firstElementChild!);
+    portLayer.replaceChildren(...drawn);
+    svg.setAttribute("data-ready", "");
+    paint(0);
+    wake();
+  };
+
+  new ResizeObserver(layOut).observe(main);
+  addEventListener("scroll", wake, { passive: true });
+  reduced.addEventListener("change", wake);
+}

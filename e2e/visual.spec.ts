@@ -99,6 +99,10 @@ test.describe("visual regression @visual", () => {
         )
         .toBeLessThan(1);
       await page.mouse.move(0, 0);
+      // The page cable's light depends on the scroll's timing.
+      await page.locator("[data-cable]").evaluate((el: SVGElement) => {
+        el.style.visibility = "hidden";
+      });
       await expect(show).toHaveScreenshot(`journey-rank-${rank}.png`, {
         animations: "disabled",
         mask: [slide.locator(".card__stats")], // tenure and XP move with the calendar
