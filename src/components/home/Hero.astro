@@ -1,7 +1,7 @@
 ---
 // Hero: Marcus's name and role, then his story as the headline, the pitch and two actions. Beside
 // it, the portrait in a terminal window with the site's htop meters under it, over the stack drawn
-// as a network. Around the copy, hundreds of tiny website windows. A 1px iron rule divides the two
+// as a network. Tiny website windows wash in from the edge beside the copy. A 1px iron rule divides the two
 // like a tmux split. scripts/hero.ts wires the live parts.
 import { Image } from "astro:assets";
 import Button from "../ui/Button.astro";
@@ -25,29 +25,25 @@ const pitch = heroPitch(decadePhrase(yearsOfExperience()));
         <SiteLights />
       </div>
       <div class="hero__text">
-        <div data-clear>
-          <Prompt path="marcus" cursor />
-        </div>
-        <h1 id="hero-title" class="hero__name" data-clear>
+        <Prompt path="marcus" cursor />
+        <h1 id="hero-title" class="hero__name">
           {site.name}
         </h1>
-        <p class="hero__role" data-clear>
+        <p class="hero__role">
           {site.role}, {site.location}
         </p>
-        <p class="hero__headline" data-clear>
+        <p class="hero__headline">
           <span class="hero__before">{headline.before} </span>
           {headline.now}
         </p>
-        <p class="hero__pitch" data-clear>
-          {pitch}
-        </p>
-        <div class="hero__actions" data-clear>
+        <p class="hero__pitch">{pitch}</p>
+        <div class="hero__actions">
           <Button href="#journey">See the journey</Button>
           <Button href="/resume" variant="ghost">
             Read the resume
           </Button>
         </div>
-        <p class="hero__sites" data-clear>
+        <p class="hero__sites">
           Every window is a website. Knock some out.
           <span class="hero__sites-status" aria-hidden="true" data-sites-status>
             all online
@@ -175,6 +171,13 @@ const pitch = heroPitch(decadePhrase(yearsOfExperience()));
   /* The copy column is a container, so the headline is sized to it. */
   .hero__text {
     container-type: inline-size;
+  }
+
+  /* Stacked, the windows rise from the rule under the copy: this is their room. */
+  @media (max-width: 59.99rem) and (scripting: enabled) {
+    .hero__copy {
+      padding-bottom: 5rem;
+    }
   }
 
   .hero__name {

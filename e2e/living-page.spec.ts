@@ -58,8 +58,8 @@ test("a hit knocks websites out, and they come back by themselves", async ({ pag
     document.querySelector("[data-hero]")!.dispatchEvent(
       new PointerEvent("pointerdown", {
         bubbles: true,
-        clientX: box.right - 30,
-        clientY: document.querySelector(".hero__actions")!.getBoundingClientRect().bottom,
+        clientX: box.left + 30,
+        clientY: box.bottom - 20,
       }),
     );
   });

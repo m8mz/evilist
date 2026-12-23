@@ -1,6 +1,6 @@
 // The hero's wall of websites (SiteLights.astro). At rest most windows idle and a few serve a
 // request. A pointer passing over, or a tap, knocks windows out; each comes back by itself.
-import { layoutSites, phaseAt, RECOVERY, type Box, type Site } from "../data/sites";
+import { layoutSites, phaseAt, RECOVERY, type Site } from "../data/sites";
 
 const TOUCH = 30;
 const BLAST = 150;
@@ -32,7 +32,7 @@ export function initSiteLights(hero: HTMLElement): void {
   const draw = (now: number) => {
     ctx.clearRect(0, 0, width, height);
     let down = 0;
-    sites.forEach(({ x, y, w, h, look }, i) => {
+    sites.forEach(({ x, y, w, h, look, strength }, i) => {
       const hit = downAt.get(i);
       const phase = hit === undefined ? "up" : phaseAt(now - hit);
       if (hit !== undefined && now - hit >= RECOVERY) downAt.delete(i);
@@ -41,7 +41,7 @@ export function initSiteLights(hero: HTMLElement): void {
       const busy = asked === undefined ? 0 : Math.max(0, 1 - (now - asked) / REQUEST);
       if (asked !== undefined && busy === 0) busyAt.delete(i);
 
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = strength;
       ctx.strokeStyle = phase === "back" ? ember : phase === "down" ? graphite : slate;
       ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
       if (phase === "down") return;
@@ -61,7 +61,7 @@ export function initSiteLights(hero: HTMLElement): void {
         ctx.fillRect(x + 6, y + 5, 6, 1);
       }
       if (busy > 0) {
-        ctx.globalAlpha = busy;
+        ctx.globalAlpha = busy * strength;
         ctx.fillStyle = fog;
         ctx.fillRect(x + 2, y + 5, w - 4, h - 7);
       }
@@ -88,17 +88,13 @@ export function initSiteLights(hero: HTMLElement): void {
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    const range = document.createRange();
-    const keepOut: Box[] = [...copy.querySelectorAll<HTMLElement>("[data-clear]")].flatMap((el) => {
-      range.selectNodeContents(el);
-      return [...range.getClientRects()].map((r) => ({
-        x: r.left - box.left,
-        y: r.top - box.top,
-        w: r.width,
-        h: r.height,
-      }));
+    const text = copy.querySelector(".hero__text")!.getBoundingClientRect();
+    sites = layoutSites(width, height, {
+      x: text.left - box.left,
+      y: text.top - box.top,
+      w: text.width,
+      h: text.height,
     });
-    sites = layoutSites(width, height, keepOut);
     downAt.clear();
     busyAt.clear();
     draw(performance.now());
