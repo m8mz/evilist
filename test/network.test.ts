@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { NETWORK } from "../src/data/network";
+import { NETWORK, TOPICS } from "../src/data/network";
 import {
+  createDeck,
+  dotsPath,
   edgeKey,
   isDotVisible,
   labelSide,
   layoutNetwork,
   lightingFor,
+  linesPath,
   mulberry32,
-  nearestLabelled,
+  nearestNode,
   neighboursOf,
   visibleBox,
   type Box,
@@ -31,70 +34,35 @@ function reachable(network: Network, from: number): Set<number> {
   return seen;
 }
 
-describe("NETWORK", () => {
-  it("labels the 58 open-source Linux tools and distros from the spec, in order", () => {
-    expect(NETWORK.labels).toEqual([
-      "Linux",
-      "HAProxy",
-      "Keepalived",
-      "Nginx",
-      "Apache",
-      "Podman",
-      "Docker",
-      "Kubernetes",
-      "Ansible",
-      "Jenkins",
-      "Git",
-      "Go",
-      "Python",
-      "Bash",
-      "Perl",
-      "Django",
-      "PostgreSQL",
-      "PgBouncer",
-      "MariaDB",
-      "Galera",
-      "Ceph",
-      "Proxmox",
-      "KVM",
-      "OpenStack",
-      "OpenVZ",
-      "WireGuard",
-      "pfSense",
-      "Wazuh",
-      "FreeIPA",
-      "OpenLDAP",
-      "Prometheus",
-      "Grafana",
-      "Elasticsearch",
-      "Kibana",
-      "LibreNMS",
-      "Nagios",
-      "Zabbix",
-      "Sensu",
-      "ModSecurity",
-      "firewalld",
-      "iptables",
-      "ClamAV",
-      "systemd",
-      "OpenSSH",
-      "Samba",
-      "NFS",
-      "BGP",
-      "Neovim",
-      "tmux",
-      "Debian",
-      "Ubuntu",
-      "Rocky Linux",
-      "AlmaLinux",
-      "CentOS",
-      "Fedora",
-      "Arch",
-      "openSUSE",
-      "Alpine",
-    ]);
-    expect(NETWORK.labels).toHaveLength(58);
-    expect(NETWORK.filler).toBe(40);
+describe("TOPICS", () => {
+  it("has plenty, each once, and short enough to fit beside a dot", () => {
+    expect(TOPICS.length).toBeGreaterThan(120);
+    expect(new Set(TOPICS).size).toBe(TOPICS.length);
+    for (const topic of TOPICS) expect(topic.length, topic).toBeLessThanOrEqual(18);
+  });
+});
+
+describe("createDeck", () => {
+  it("deals every topic once before any comes back", () => {
+    const deck = createDeck(TOPICS, mulberry32(1));
+    const round = () => TOPICS.map(() => deck.draw()!);
+    const [first, second] = [round(), round()];
+    expect(new Set(first).size).toBe(TOPICS.length);
+    expect(new Set(second).size).toBe(TOPICS.length);
+    expect(second).not.toEqual(first);
+  });
+
+  it("passes over a topic that doesn't fit and deals it at the next place it does", () => {
+    const deck = createDeck(["Go", "Kubernetes"], mulberry32(1));
+    const short = (topic: string) => topic.length < 5;
+    expect(deck.draw(short)).toBe("Go");
+    expect(deck.draw(short)).toBe("Go"); // the only one that fits comes round again
+    expect(deck.draw(short, false)).toBeNull(); // unless only a new one will do
+    expect(deck.draw()).toBe("Kubernetes");
+  });
+
+  it("deals nothing when nothing fits", () => {
+    expect(createDeck(["Go"], mulberry32(1)).draw(() => false)).toBeNull();
   });
 });
 
@@ -115,33 +83,12 @@ describe("layoutNetwork", () => {
     expect(layoutNetwork(NETWORK)).toEqual(net);
   });
 
-  it("places every label once, in order, plus the fillers", () => {
-    expect(net.nodes).toHaveLength(NETWORK.labels.length + NETWORK.filler);
-    expect(net.nodes.filter((n) => n.label).map((n) => n.label)).toEqual([...NETWORK.labels]);
+  it("fills the canvas densely and evenly, past every edge", () => {
+    expect(net.nodes.length).toBeGreaterThan(400);
     net.nodes.forEach((n, i) => expect(n.id).toBe(i));
-  });
-
-  it("keeps every node inside the margins", () => {
-    for (const n of net.nodes) {
-      expect(n.x).toBeGreaterThanOrEqual(NETWORK.margin);
-      expect(n.x).toBeLessThanOrEqual(NETWORK.width - NETWORK.margin);
-      expect(n.y).toBeGreaterThanOrEqual(NETWORK.margin);
-      expect(n.y).toBeLessThanOrEqual(NETWORK.height - NETWORK.margin);
-    }
-  });
-
-  it("spaces labelled nodes so their labels don't collide", () => {
-    // 58 labels can't all reach the 96px target on this canvas (the placer settles for the best
-    // of its tries), so this pins the achieved floor: two labelled dots are never closer than a
-    // label's height plus its gap, and only one or two labels show at a time anyway. If this
-    // fails after a layout change, change NETWORK.seed, not this number.
-    const labelled = net.nodes.filter((n) => n.label);
-    for (const a of labelled)
-      for (const b of labelled)
-        if (a.id < b.id)
-          expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.label}/${b.label}`).toBeGreaterThanOrEqual(
-            60,
-          );
+    for (let x = 0; x <= NETWORK.width; x += 50)
+      for (let y = 0; y <= NETWORK.height; y += 50)
+        expect(nearestNode(net, x, y, NETWORK.cell * 1.2), `${x},${y}`).not.toBeNull();
   });
 
   it("links each pair once, lower id first, with no self-links", () => {
@@ -155,14 +102,14 @@ describe("layoutNetwork", () => {
   });
 });
 
-// A hand-made graph: 0 — 1 — 2 — 3, and 1 — 4. Nodes 1 and 3 are labelled.
+// A hand-made graph: 0 — 1 — 2 — 3, and 1 — 4.
 const tiny: Network = {
   nodes: [
-    { id: 0, x: 0, y: 0 },
-    { id: 1, x: 100, y: 0, label: "Linux" },
-    { id: 2, x: 200, y: 0 },
-    { id: 3, x: 300, y: 0, label: "Go" },
-    { id: 4, x: 100, y: 100 },
+    { id: 0, x: 0, y: 0, r: 1 },
+    { id: 1, x: 100, y: 0, r: 1 },
+    { id: 2, x: 200, y: 0, r: 1 },
+    { id: 3, x: 300, y: 0, r: 1 },
+    { id: 4, x: 100, y: 100, r: 1 },
   ],
   edges: [
     [0, 1],
@@ -171,6 +118,13 @@ const tiny: Network = {
     [2, 3],
   ],
 };
+
+describe("paths", () => {
+  it("draws links and dots as single paths", () => {
+    expect(linesPath(tiny, [[0, 1]])).toBe("M0 0L100 0");
+    expect(dotsPath(tiny.nodes.slice(0, 2))).toBe("M0 0h0M100 0h0");
+  });
+});
 
 describe("lightingFor", () => {
   it("lights the source and its neighbours, and echoes the next hop", () => {
@@ -189,21 +143,16 @@ describe("lightingFor", () => {
   });
 });
 
-describe("nearestLabelled", () => {
-  it("finds the closest labelled node within reach, ignoring fillers", () => {
-    expect(nearestLabelled(tiny, 105, 5, 50)).toBe(1);
-    expect(nearestLabelled(tiny, 0, 0, 150)).toBe(1); // node 0 is closer but unlabelled
-    expect(nearestLabelled(tiny, 290, 0, 50)).toBe(3);
-  });
-
-  it("returns null when nothing labelled is within reach", () => {
-    expect(nearestLabelled(tiny, 200, 200, 50)).toBeNull();
+describe("nearestNode", () => {
+  it("finds the closest node within reach, or none", () => {
+    expect(nearestNode(tiny, 105, 5, 50)).toBe(1);
+    expect(nearestNode(tiny, 290, 0, 50)).toBe(3);
+    expect(nearestNode(tiny, 200, 200, 50)).toBeNull();
   });
 
   it("skips the nodes the caller rejects", () => {
-    expect(nearestLabelled(tiny, 105, 5, 250, (id) => id !== 1)).toBe(3);
-    expect(nearestLabelled(tiny, 105, 5, 50, (id) => id !== 1)).toBeNull();
-    expect(nearestLabelled(tiny, 105, 5, 250, () => false)).toBeNull();
+    expect(nearestNode(tiny, 105, 5, 250, (id) => id !== 1)).toBe(4);
+    expect(nearestNode(tiny, 105, 5, 250, () => false)).toBeNull();
   });
 });
 

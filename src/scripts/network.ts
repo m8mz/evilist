@@ -1,20 +1,20 @@
-// The hero network's geometry and lighting rules, shared by the server render
-// (StackNetwork.astro) and the client (stack-network.ts). Pure: no DOM. Same seed, same picture.
+// The hero web's geometry and lighting rules, shared by the server render (StackNetwork.astro) and
+// the client (stack-network.ts). Pure: no DOM. Same seed, same picture.
 
 export interface NetworkConfig {
   width: number;
   height: number;
   seed: number;
-  margin: number;
-  filler: number;
-  labels: readonly string[];
+  /** Average spacing between nodes. */
+  cell: number;
 }
 
 export interface NetNode {
   id: number;
   x: number;
   y: number;
-  label?: string;
+  /** Dot radius: mostly small, a few hubs. */
+  r: number;
 }
 
 export interface Network {
@@ -31,10 +31,6 @@ export interface Lighting {
   litEdges: string[];
   echoEdges: string[];
 }
-
-const LABEL_GAP = 96;
-const FILLER_GAP = 44;
-const TRIES = 400;
 
 /** Deterministic PRNG (mulberry32): the same seed always gives the same sequence in [0, 1). */
 export function mulberry32(seed: number): () => number {
@@ -79,48 +75,33 @@ function reach(adj: Map<number, number[]>, from: number): Set<number> {
 }
 
 /**
- * Dart-throwing placement (labelled nodes first, at a wider spacing), each node linked to its
- * nearest neighbours (3 for labelled, 2 for fillers), then the shortest links needed to make one
- * connected graph.
+ * A loose, staggered grid, each node nudged off its spot, so the web is even without looking
+ * regular; it runs past the edges, so it has none. Each node links to its nearest two to four, then
+ * the shortest links needed to make one connected graph.
  */
 export function layoutNetwork(config: NetworkConfig): Network {
   const rand = mulberry32(config.seed);
+  const { cell } = config;
   const nodes: NetNode[] = [];
-  const spanX = config.width - 2 * config.margin;
-  const spanY = config.height - 2 * config.margin;
-
-  const place = (gap: number, label?: string) => {
-    let best: NetNode | undefined;
-    let bestGap = -1;
-    for (let t = 0; t < TRIES; t++) {
-      const candidate: NetNode = {
+  const nudge = () => (rand() - 0.5) * cell * 0.8;
+  for (let row = 0; (row - 0.5) * cell < config.height + cell / 2; row++) {
+    for (let col = 0; (col - 0.5) * cell < config.width + cell / 2; col++) {
+      const size = rand();
+      nodes.push({
         id: nodes.length,
-        x: Math.round(config.margin + rand() * spanX),
-        y: Math.round(config.margin + rand() * spanY),
-        ...(label ? { label } : {}),
-      };
-      const nearest = nodes.reduce((m, n) => Math.min(m, distance(n, candidate)), Infinity);
-      if (nearest >= gap) {
-        best = candidate;
-        break;
-      }
-      if (nearest > bestGap) {
-        bestGap = nearest;
-        best = candidate;
-      }
+        x: Math.round((col - 0.5 + (row % 2) / 2) * cell + nudge()),
+        y: Math.round((row - 0.5) * cell + nudge()),
+        r: size < 0.6 ? 1.25 : size < 0.92 ? 2 : 3,
+      });
     }
-    nodes.push(best!);
-  };
-
-  for (const label of config.labels) place(LABEL_GAP, label);
-  for (let i = 0; i < config.filler; i++) place(FILLER_GAP);
+  }
 
   const keys = new Set<string>();
   for (const n of nodes) {
     const nearest = nodes
-      .filter((m) => m.id !== n.id)
+      .filter((m) => m.id !== n.id && distance(n, m) < cell * 2.5)
       .sort((p, q) => distance(n, p) - distance(n, q))
-      .slice(0, n.label ? 3 : 2);
+      .slice(0, 2 + Math.floor(rand() * 3));
     for (const m of nearest) keys.add(edgeKey(n.id, m.id));
   }
 
@@ -147,6 +128,22 @@ export function layoutNetwork(config: NetworkConfig): Network {
     .sort((p, q) => p[0] - q[0] || p[1] - q[1]);
   return { nodes, edges };
 }
+
+/** One path for many links, so the web costs the page a handful of elements, not thousands. */
+export const linesPath = (
+  network: Network,
+  edges: readonly (readonly [number, number])[],
+): string =>
+  edges
+    .map(([a, b]) => {
+      const [p, q] = [network.nodes[a]!, network.nodes[b]!];
+      return `M${p.x} ${p.y}L${q.x} ${q.y}`;
+    })
+    .join("");
+
+/** One path for many dots: zero-length strokes, drawn round by their caps. */
+export const dotsPath = (nodes: readonly { x: number; y: number }[]): string =>
+  nodes.map((n) => `M${n.x} ${n.y}h0`).join("");
 
 export function neighboursOf(network: Network): Map<number, number[]> {
   return adjacency(
@@ -175,8 +172,8 @@ export function lightingFor(network: Network, source: number): Lighting {
   };
 }
 
-/** The labelled node nearest (x, y) within `maxDistance`, among those `accept` lets through. */
-export function nearestLabelled(
+/** The node nearest (x, y) within `maxDistance`, among those `accept` lets through. */
+export function nearestNode(
   network: Network,
   x: number,
   y: number,
@@ -186,7 +183,6 @@ export function nearestLabelled(
   let best: number | null = null;
   let bestDistance = maxDistance;
   for (const n of network.nodes) {
-    if (!n.label) continue;
     const d = Math.hypot(n.x - x, n.y - y);
     if (d <= bestDistance && accept(n.id)) {
       bestDistance = d;
@@ -194,6 +190,43 @@ export function nearestLabelled(
     }
   }
   return best;
+}
+
+// ---------- The topics ----------
+
+export interface Deck {
+  /** The next topic that fits, or null. With `again` false, only one not yet seen this round. */
+  draw(fits?: (topic: string) => boolean, again?: boolean): string | null;
+}
+
+/**
+ * Topics dealt like cards: shuffled, and none comes up again until all have. One that doesn't fit
+ * where it's wanted keeps its place at the front; if nothing left fits, the longest-ago one that
+ * does comes back.
+ */
+export function createDeck(topics: readonly string[], rand: () => number = Math.random): Deck {
+  let pile: string[] = [];
+  let dealt: string[] = [];
+  const shuffle = () => {
+    pile = [...topics];
+    dealt = [];
+    for (let i = pile.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [pile[i], pile[j]] = [pile[j]!, pile[i]!];
+    }
+  };
+  shuffle();
+  return {
+    draw(fits = () => true, again = true) {
+      if (pile.length === 0) shuffle();
+      const from = !again || pile.some(fits) ? pile : dealt;
+      const at = from.findIndex(fits);
+      if (at === -1) return null;
+      const [topic] = from.splice(at, 1);
+      dealt.push(topic!);
+      return topic!;
+    },
+  };
 }
 
 // ---------- What the visitor can see (screen geometry, CSS px) ----------
@@ -229,7 +262,7 @@ const encloses = (outer: Box, inner: Box) =>
   inner.top >= outer.top &&
   inner.bottom <= outer.bottom;
 
-const overlaps = (a: Box, b: Box) =>
+export const overlaps = (a: Box, b: Box) =>
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
 /** The part of `pane` inside a `width` × `height` viewport, inset by `inset` on every side. */

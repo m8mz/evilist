@@ -1,16 +1,12 @@
 ---
-// The hero's right pane (spec §4.4): Marcus's stack as a network, laid out at build time from a
-// fixed seed. At rest: steel dots, iron edges, labels hidden. scripts/stack-network.ts lights the
-// node nearest the cursor by toggling .is-source / .is-lit / .is-echo; each element's ember twin
-// cross-fades by opacity. It also moves a lit label to whichever side of its dot is clear of the
-// portrait (.is-unlabelled when neither is). Decorative (aria-hidden).
+// The hero's right pane: a dense web, laid out at build time from a fixed seed, behind the portrait.
+// At rest it is steel dots and iron links. scripts/stack-network.ts adds a group per lit node: its
+// links, the next hop's, and topics from data/network.ts dealt at random. Decorative (aria-hidden).
 import { NETWORK } from "../../data/network";
-import { layoutNetwork } from "../../scripts/network";
+import { dotsPath, layoutNetwork, linesPath } from "../../scripts/network";
 
-const { nodes, edges } = layoutNetwork(NETWORK);
-const at = (id: number) => nodes[id]!;
-// Until the script places it: the side away from the middle, where the portrait sits.
-const rightHalf = (x: number) => x > NETWORK.width / 2;
+const network = layoutNetwork(NETWORK);
+const sizes = [...new Set(network.nodes.map((n) => n.r))].sort((a, b) => a - b);
 ---
 
 <svg
@@ -21,111 +17,75 @@ const rightHalf = (x: number) => x > NETWORK.width / 2;
   focusable="false"
   data-network
 >
-  <g>
-    {edges.map(([a, b]) => (
-      <g class="net__edge" data-net-edge={`${a}-${b}`}>
-        <line
-          class="net__base"
-          x1={at(a).x}
-          y1={at(a).y}
-          x2={at(b).x}
-          y2={at(b).y}
-          vector-effect="non-scaling-stroke"
-        />
-        <line
-          class="net__lit"
-          x1={at(a).x}
-          y1={at(a).y}
-          x2={at(b).x}
-          y2={at(b).y}
-          vector-effect="non-scaling-stroke"
-        />
-      </g>
-    ))}
-  </g>
-  <g>
-    {nodes.map((n) => (
-      <g
-        class:list={["net__node", { "net__node--labelled": Boolean(n.label) }]}
-        data-net-node={n.id}
-      >
-        <circle class="net__base" cx={n.x} cy={n.y} r={n.label ? 3 : 2} />
-        <circle class="net__lit" cx={n.x} cy={n.y} r={n.label ? 4.5 : 3} />
-        {n.label && (
-          <text
-            class="net__label"
-            x={rightHalf(n.x) ? n.x + 10 : n.x - 10}
-            y={n.y}
-            text-anchor={rightHalf(n.x) ? "start" : "end"}
-          >
-            {n.label}
-          </text>
-        )}
-      </g>
-    ))}
-  </g>
+  <path
+    class="net__links"
+    d={linesPath(network, network.edges)}
+    vector-effect="non-scaling-stroke"
+  ></path>
+  {sizes.map((r) => (
+    <path
+      class="net__dots"
+      stroke-width={r * 2}
+      d={dotsPath(network.nodes.filter((n) => n.r === r))}
+    />
+  ))}
+  <g data-net-sources></g>
 </svg>
 
-<style>
+<style is:global>
   .net {
     display: block;
     width: 100%;
     height: 100%;
+    fill: none;
+    stroke-linecap: round;
   }
 
-  line.net__base {
+  .net__links {
     stroke: var(--color-iron);
-    stroke-width: 1;
   }
 
-  circle.net__base {
-    fill: var(--color-steel);
+  .net__dots {
+    stroke: var(--color-steel);
   }
 
-  line.net__lit {
-    stroke: var(--color-ember);
-    stroke-width: 1;
-  }
-
-  circle.net__lit {
-    fill: var(--color-ember);
-  }
-
-  /* Lighting is an opacity cross-fade of each element's ember twin: quick on, slow off. */
-  .net__lit,
-  .net__label {
+  /* A lit node fades in as one group: quick on, slow off. The next hop follows. */
+  .net__source > * {
     opacity: 0;
     transition: opacity 600ms ease-out;
   }
 
-  .is-lit > .net__lit {
+  .net__source.is-on > * {
     opacity: 1;
     transition-duration: 150ms;
   }
 
-  .is-echo > .net__lit {
+  .net__source.is-on > .net__echo {
     opacity: 0.45;
-    transition-duration: 150ms;
+    transition-delay: 120ms;
+  }
+
+  .net__glow-links,
+  .net__glow-dots {
+    stroke: var(--color-ember);
   }
 
   /* 14px on screen at any size: the script sets --net-scale to the SVG's scale (user units to CSS
-     px). Centred on the dot's height, so the script's fit check can use the dot as the middle. */
-  .net__label {
-    fill: var(--color-ash);
+     px). The void outline keeps the links from running through the letters. Labels leave faster
+     than the glow, so a new one never lands on an old one. */
+  .net__source > .net__label {
+    fill: var(--color-fog);
+    stroke: var(--color-void);
+    stroke-width: calc(6px / var(--net-scale, 1));
+    stroke-linejoin: round;
+    paint-order: stroke;
     font-family: var(--font-mono);
     font-size: calc(14px / var(--net-scale, 1));
     dominant-baseline: central;
+    transition-duration: 200ms;
   }
 
-  .is-source:not(.is-unlabelled) > .net__label {
-    opacity: 1;
-    transition-duration: 150ms;
-  }
-
-  /* Stacked, the portrait covers nearly all of the pane: dots and edges only (spec §4.4). */
-  @media (max-width: 59.99rem) {
-    .net__label {
-      display: none;
-    }
+  .net__source > .net__label--main {
+    fill: var(--color-paper);
   }
 </style>

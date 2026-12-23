@@ -183,48 +183,22 @@ test.describe("off the clock", () => {
 });
 
 test.describe("stack network", () => {
-  interface Dot {
-    id: string;
-    x: number;
-    y: number;
-  }
+  const sources = "[data-net-source].is-on";
+  const labels = `${sources} .net__label`;
 
-  /**
-   * Labelled nodes the network may light, by scripts/stack-network.ts's rule: the dot is inside
-   * the visible pane (inset 4px) and clear of the portrait (+8px). `slack` px on top of both
-   * leaves out a node that the portrait's tilt could cover while the cursor moves.
-   */
-  const eligibleNodes = (page: Page, slack = 0): Promise<Dot[]> =>
-    page.evaluate((slack) => {
-      const pane = document.querySelector("[data-network]")!.getBoundingClientRect();
-      const photo = document.querySelector(".hero__portrait")!.getBoundingClientRect();
-      const inset = 4 + slack;
-      const margin = 8 + slack;
-      const dots = [];
-      for (const g of document.querySelectorAll<SVGGElement>(".net__node--labelled")) {
-        const r = g.querySelector("circle")!.getBoundingClientRect();
-        const x = r.x + r.width / 2;
-        const y = r.y + r.height / 2;
-        const inPane =
-          x >= Math.max(pane.left, 0) + inset &&
-          x <= Math.min(pane.right, innerWidth) - inset &&
-          y >= Math.max(pane.top, 0) + inset &&
-          y <= Math.min(pane.bottom, innerHeight) - inset;
-        const underPhoto =
-          x >= photo.left - margin &&
-          x <= photo.right + margin &&
-          y >= photo.top - margin &&
-          y <= photo.bottom + margin;
-        if (inPane && !underPhoto) dots.push({ id: g.dataset.netNode!, x, y });
-      }
-      return dots;
-    }, slack);
-
-  /** The first node the cursor can light, clear of the tilt's reach. */
-  const visibleNode = async (page: Page): Promise<Dot> => {
-    const [node] = await eligibleNodes(page, 4);
-    if (!node) throw new Error("no labelled node on screen");
-    return node;
+  /** Spots in the web beside and around the portrait, in screen coordinates. */
+  const spots = async (page: Page) => {
+    const pane = (await page.locator("[data-network]").boundingBox())!;
+    const photo = (await page.locator(".hero__portrait").boundingBox())!;
+    const right =
+      (photo.x + photo.width + Math.min(pane.x + pane.width, page.viewportSize()!.width)) / 2;
+    const above = (Math.max(pane.y, 64) + photo.y) / 2;
+    return [
+      { x: right, y: photo.y + 40 },
+      { x: right, y: photo.y + photo.height / 2 },
+      { x: photo.x + photo.width / 2, y: above },
+      { x: photo.x + 20, y: above },
+    ];
   };
 
   test.describe("under a mouse", () => {
@@ -232,107 +206,101 @@ test.describe("stack network", () => {
       test.skip(!["desktop", "reduced-motion"].includes(info.project.name), "needs a mouse");
     });
 
-    test("lights the node under the cursor with its neighbours, and clears when it leaves", async ({
-      page,
-    }) => {
+    test("shows several topics around the cursor, new ones as it moves", async ({ page }, info) => {
+      test.skip(info.project.name !== "reduced-motion", "no pulses, so only the cursor's topics");
       await page.goto("/");
-      const node = await visibleNode(page);
-      await page.mouse.move(node.x, node.y, { steps: 3 });
-      await expect(page.locator(`[data-net-node="${node.id}"]`)).toHaveClass(/is-source/);
-      expect(await page.locator(".net__node.is-lit").count()).toBeGreaterThan(1);
-      expect(await page.locator(".net__edge.is-lit").count()).toBeGreaterThan(0);
-      await page.mouse.move(node.x, 10); // onto the header
-      await expect(page.locator(".net__node.is-lit")).toHaveCount(0);
+      const seen: string[] = [];
+      for (const { x, y } of await spots(page)) {
+        await page.mouse.move(x, y, { steps: 3 });
+        // The page answers on its next frame; until then the last spot's topics are still up.
+        await page.evaluate(
+          () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+        );
+        await expect(page.locator(sources)).toHaveCount(1);
+        const topics = await page.locator(labels).allTextContents();
+        expect(topics.length).toBeGreaterThan(0);
+        expect(new Set(topics).size, "no topic twice at once").toBe(topics.length);
+        seen.push(...topics);
+      }
+      expect(new Set(seen).size).toBe(seen.length);
+      expect(seen.length).toBeGreaterThan(6);
+      await page.mouse.move(200, 10); // onto the header
+      await expect(page.locator(sources)).toHaveCount(0);
     });
 
-    test("still finds the node after a resize", async ({ page }) => {
+    test("still follows the cursor after a resize", async ({ page }) => {
       await page.goto("/");
       await page.setViewportSize({ width: 1180, height: 820 });
       // Viewport units (the pane's 100vw edge) can lag a resize until the next frame is drawn.
       await page.evaluate(
         () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
       );
-      const node = await visibleNode(page);
-      await page.mouse.move(node.x, node.y, { steps: 3 });
-      await expect(page.locator(`[data-net-node="${node.id}"]`)).toHaveClass(/is-source/);
+      const [, , above] = await spots(page);
+      await page.mouse.move(above!.x, above!.y, { steps: 3 });
+      await expect(page.locator(sources)).not.toHaveCount(0);
     });
 
-    test("keeps a hovered node lit when an idle pulse was running", async ({ page }, info) => {
+    test("keeps the cursor's node lit while pulses come and go", async ({ page }, info) => {
       test.skip(info.project.name === "reduced-motion", "no pulses under reduced motion");
       await page.goto("/");
-      const pulsing = page.locator(".net__node.is-source");
-      // Up to two pulses can be live at once; any one of them will do.
-      await expect(pulsing).not.toHaveCount(0, { timeout: 7000 });
-      // The pulse only lights nodes the visitor can see, so its dot is there to hover.
-      const node = await pulsing.first().evaluate((g: SVGGElement) => {
-        const r = g.querySelector("circle")!.getBoundingClientRect();
-        return { id: g.dataset.netNode!, x: r.x + r.width / 2, y: r.y + r.height / 2 };
-      });
-      await page.mouse.move(node.x, node.y, { steps: 3 });
-      const source = page.locator(`[data-net-node="${node.id}"]`);
-      await expect(source).toHaveClass(/is-source/);
-      await page.waitForTimeout(1800); // longer than PULSE_HOLD_MS (1400ms)
-      await expect(source).toHaveClass(/is-source/);
+      const [spot] = await spots(page);
+      await page.mouse.move(spot!.x, spot!.y, { steps: 3 });
+      // Only the cursor's node brings topics around it, so it is the one with the most.
+      const held = () =>
+        page.evaluate((sources) => {
+          const all = [...document.querySelectorAll<SVGGElement>(sources)];
+          const most = all.sort(
+            (a, b) =>
+              b.querySelectorAll(".net__label").length - a.querySelectorAll(".net__label").length,
+          )[0];
+          return most?.dataset.netSource;
+        }, sources);
+      const id = await held();
+      expect(id).toBeDefined();
+      await page.waitForTimeout(3200); // longer than a pulse (2600ms)
+      expect(await held()).toBe(id);
     });
-
-    test("never lights a node hidden under the portrait", async ({ page }, info) => {
-      test.skip(info.project.name !== "desktop", "one width");
-      await page.goto("/");
-      const photo = (await page.locator(".hero__portrait").boundingBox())!;
-      await page.mouse.move(photo.x + photo.width / 2, photo.y + photo.height / 2, { steps: 3 });
-      await page.waitForTimeout(400);
-      const covered = await page.evaluate(() => {
-        const photo = document.querySelector(".hero__portrait")!.getBoundingClientRect();
-        return [...document.querySelectorAll<SVGGElement>(".net__node.is-source")]
-          .filter((g) => {
-            const r = g.querySelector("circle")!.getBoundingClientRect();
-            const x = r.x + r.width / 2;
-            const y = r.y + r.height / 2;
-            return x >= photo.left && x <= photo.right && y >= photo.top && y <= photo.bottom;
-          })
-          .map((g) => g.dataset.netNode);
-      });
-      expect(covered).toEqual([]);
-    });
-
-    for (const width of [1152, 1440]) {
-      test(`keeps each label on screen and off the portrait (${width}px)`, async ({
-        page,
-      }, info) => {
-        test.skip(info.project.name !== "desktop", "two widths, on desktop");
-        await page.setViewportSize({ width, height: 900 });
-        await page.goto("/");
-        await page.evaluate(() => document.fonts.ready);
-        const nodes = await eligibleNodes(page, 4);
-        expect(nodes.length).toBeGreaterThanOrEqual(3);
-        let shown = 0;
-        for (const node of nodes) {
-          await page.mouse.move(node.x, node.y, { steps: 3 });
-          const source = page.locator(`[data-net-node="${node.id}"]`);
-          await expect(source).toHaveClass(/is-source/);
-          // A label with no room on either side stays hidden.
-          if ((await source.getAttribute("class"))!.includes("is-unlabelled")) continue;
-          const label = source.locator(".net__label");
-          await expect(label).toHaveCSS("opacity", "1");
-          const box = (await label.boundingBox())!;
-          const photo = (await page.locator(".hero__portrait").boundingBox())!;
-          const name = (await label.textContent())!;
-          const clear =
-            box.x >= photo.x + photo.width ||
-            box.x + box.width <= photo.x ||
-            box.y >= photo.y + photo.height ||
-            box.y + box.height <= photo.y;
-          expect(clear, `${name} clears the portrait`).toBe(true);
-          expect(box.x, name).toBeGreaterThanOrEqual(0);
-          expect(box.y, name).toBeGreaterThanOrEqual(0);
-          expect(box.x + box.width, name).toBeLessThanOrEqual(width);
-          expect(box.y + box.height, name).toBeLessThanOrEqual(900);
-          shown++;
-        }
-        expect(shown).toBeGreaterThanOrEqual(3);
-      });
-    }
   });
+
+  for (const width of [1152, 1440, 1920]) {
+    test(`keeps every topic on screen, off the portrait and apart (${width}px)`, async ({
+      page,
+    }, info) => {
+      test.skip(info.project.name !== "desktop", "three widths, on desktop");
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      const seen = new Set<string>();
+      for (const spot of [...(await spots(page)), ...(await spots(page))]) {
+        await page.mouse.move(spot.x, spot.y, { steps: 3 });
+        await page.waitForTimeout(700);
+        const problems = await page.evaluate((labels) => {
+          const photo = document.querySelector(".hero__portrait")!.getBoundingClientRect();
+          const shown = [...document.querySelectorAll(labels)].map(
+            (el) => [el.textContent!, el.getBoundingClientRect()] as const,
+          );
+          const meet = (a: DOMRect, b: DOMRect) =>
+            a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+          return {
+            topics: shown.map(([name]) => name),
+            bad: shown
+              .filter(
+                ([, box], i) =>
+                  box.left < 0 ||
+                  box.top < 0 ||
+                  box.right > innerWidth ||
+                  box.bottom > innerHeight ||
+                  meet(box, photo) ||
+                  shown.some(([, other], j) => i !== j && meet(box, other)),
+              )
+              .map(([name]) => name),
+          };
+        }, labels);
+        expect(problems.bad).toEqual([]);
+        problems.topics.forEach((topic) => seen.add(topic));
+      }
+      expect(seen.size).toBeGreaterThan(12);
+    });
+  }
 
   test("pulses on its own when left alone, but never under reduced motion", async ({
     page,
@@ -343,16 +311,16 @@ test.describe("stack network", () => {
       const bottom = el.getBoundingClientRect().bottom;
       if (bottom > innerHeight) scrollBy({ top: bottom - innerHeight, behavior: "instant" });
     });
-    const lit = page.locator(".net__node.is-source");
+    const lit = page.locator(sources);
     if (info.project.name === "reduced-motion") {
-      await page.waitForTimeout(6000);
+      await page.waitForTimeout(4000);
       await expect(lit).toHaveCount(0);
     } else {
-      // One pulse every 1.25 s, up to two live at once: never none for long, never more than two.
-      await expect(lit).not.toHaveCount(0, { timeout: 7000 });
-      expect(await lit.count()).toBeLessThanOrEqual(2);
+      await expect(lit).not.toHaveCount(0, { timeout: 5000 });
       await page.waitForTimeout(3000);
-      expect(await lit.count()).toBeLessThanOrEqual(2);
+      const count = await lit.count();
+      expect(count).toBeGreaterThan(0);
+      expect(count).toBeLessThanOrEqual(5);
     }
   });
 });

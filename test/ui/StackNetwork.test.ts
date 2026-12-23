@@ -13,17 +13,12 @@ describe("StackNetwork", () => {
     expect(html).toContain("data-network");
   });
 
-  it("draws every node and edge of the seeded layout", async () => {
+  it("draws every node and link of the seeded layout in a handful of elements", async () => {
     const html = await render(StackNetwork);
     const net = layoutNetwork(NETWORK);
-    expect(html.match(/data-net-node="/g)).toHaveLength(net.nodes.length);
-    expect(html.match(/data-net-edge="/g)).toHaveLength(net.edges.length);
-  });
-
-  it("labels the real stack", async () => {
-    const html = await render(StackNetwork);
-    for (const label of NETWORK.labels)
-      expect(html, label).toMatch(new RegExp(`class="net__label"[^>]*>\\s*${label}\\s*<`));
+    expect(html.match(/h0/g)).toHaveLength(net.nodes.length);
+    expect(html.match(/L-?\d/g)).toHaveLength(net.edges.length);
+    expect(html.match(/<path/g)!.length).toBeLessThan(6);
   });
 
   it("uses no inline styles (CSP)", async () => {
