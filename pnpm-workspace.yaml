@@ -9,3 +9,10 @@ trustPolicyExclude:
   # Same maintainer (paulmillr) as 4.0.1, published Dec 2024 without provenance.
   # Needed by @astrojs/check (^4.0.3). Reviewed 2026-09-24.
   - chokidar@4.0.3
+# Security: svgo 4.1.0 (inside astro) still asks for css-select 6 and css-what 7, which bring the
+# vulnerable domutils 3 and css-what 7.0.0 (advisories of Dec 2026). Remove these once svgo asks for
+# fixed versions itself; test/overrides.test.ts checks that svgo still works with them.
+overrides:
+  css-select: 7.0.0
+  css-what: 8.1.0
+  domutils: 4.1.2

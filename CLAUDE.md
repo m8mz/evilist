@@ -27,6 +27,7 @@ Astro 7 · TypeScript · Tailwind 4 · Motion · pnpm · self-hosted (rootless P
 - The resume PDF and the social card are fingerprinted (`scripts/resume-source.mjs`, `scripts/og-source.mjs`). If `test/resumePdf.test.ts` or `test/ogCard.test.ts` says stale, run `pnpm build:pdf` or `pnpm build:og` and commit the result.
 - E2E runs against the production build on port 4399 (never reuses `astro dev` on 4321): `pnpm build && pnpm test:e2e`. Playwright launches `node ./dist/server/entry.mjs` directly, because going through the pnpm wrapper orphans the server.
 - Version pins to know about: TypeScript 6.x, because `@astrojs/check` doesn't support TS 7 yet.
+- `pnpm-workspace.yaml` has security `overrides` for svgo's selector packages (css-select, css-what, domutils). Drop them, and `test/overrides.test.ts`, once svgo asks for fixed versions itself.
 - `minimumReleaseAge` rejects any release younger than 24 h. When that happens, pin the previous version; don't add an exclusion.
 - After editing `src/data/{career,skills,site}.ts` or `src/pages/resume.astro`, run `pnpm build:pdf` and commit the regenerated PDF. `test/resumePdf.test.ts` fails if the PDF is stale.
 - `astro dev` may already be running on 4321 (Marcus uses it). For your own preview or review server, use another port (e.g. 4396), or you'll be testing dev instead of the build.
