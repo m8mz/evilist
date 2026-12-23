@@ -142,6 +142,30 @@ export function pointAt(route: Route, length: number): Point & { angle: number }
   };
 }
 
+export interface Link extends Point {
+  angle: number;
+  length: number;
+}
+
+/**
+ * The light's tail as short links laid end to end along the cable, nearest the light first, so it
+ * bends round every turn. A negative `length` trails ahead of the light, for scrolling back up.
+ */
+export function tailAt(route: Route, at: number, length: number, count: number): Link[] {
+  const total = route.lengths.at(-1)!;
+  const on = (distance: number) => pointAt(route, Math.min(total, Math.max(0, distance)));
+  return Array.from({ length: count }, (_, i) => {
+    const from = on(at - (length * i) / count);
+    const to = on(at - (length * (i + 1)) / count);
+    return {
+      x: from.x,
+      y: from.y,
+      angle: (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI,
+      length: Math.hypot(to.x - from.x, to.y - from.y),
+    };
+  });
+}
+
 export const toPath = (points: readonly Point[]): string =>
   points.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("");
 

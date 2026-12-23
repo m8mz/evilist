@@ -13,10 +13,8 @@
   <g data-cable-pieces></g>
   <g data-cable-ports></g>
   <g class="cable__head" data-cable-head>
-    <g class="cable__streak" data-cable-streak>
-      <path d="M0 0H-46M-8 -5H-34M-8 5H-28"></path>
-    </g>
-    <circle r="3.5"></circle>
+    <g class="cable__tail" data-cable-tail></g>
+    <circle r="3"></circle>
   </g>
 </svg>
 
@@ -98,9 +96,10 @@
     opacity: 1;
   }
 
-  .cable__streak {
+  /* As wide as the cable's core, so the light stays inside the cable. */
+  .cable__tail {
     stroke: var(--color-paper);
-    stroke-width: 1.5;
+    stroke-width: 4;
   }
 
   .cable__box {

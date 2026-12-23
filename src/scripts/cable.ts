@@ -1,11 +1,24 @@
 // Draws the page cable (Cable.astro) around the sections as they are laid out, and lights it as the
 // page scrolls. Only opacity and transforms change while scrolling; the page's scroll is never held.
-import { buildRoute, leftOf, lengthAtY, pieces, pointAt, toPath, type Route } from "./cable-path";
+import {
+  buildRoute,
+  leftOf,
+  lengthAtY,
+  pieces,
+  pointAt,
+  tailAt,
+  toPath,
+  type Route,
+} from "./cable-path";
 
 const SVG = "http://www.w3.org/2000/svg";
 const PIECE = 48;
 /** Pixels per millisecond. */
 const SLOWEST = 0.4;
+/** The light's tail: links short enough to follow the tightest turn, longer the faster it goes. */
+const TAIL_LINKS = 14;
+const TAIL_MAX = 110;
+const TAIL_PER_SPEED = 38;
 /** How far above the footer the last crossing runs: the footer's colour rises to meet it. */
 const END_GAP = 32;
 
@@ -46,14 +59,14 @@ export function initCable(): void {
   const main = svg?.parentElement;
   if (!svg || !main) return;
   const part = (name: string) => svg.querySelector<SVGElement>(`[data-cable-${name}]`)!;
-  const [fill, jacket, core, pieceLayer, portLayer, head, streak] = [
+  const [fill, jacket, core, pieceLayer, portLayer, head, tail] = [
     "fill",
     "jacket",
     "core",
     "pieces",
     "ports",
     "head",
-    "streak",
+    "tail",
   ].map(part) as [
     SVGElement,
     SVGElement,
@@ -63,6 +76,11 @@ export function initCable(): void {
     SVGElement,
     SVGElement,
   ];
+  const dot = head.querySelector("circle")!;
+  const links = Array.from({ length: TAIL_LINKS }, (_, i) =>
+    svgEl("path", { d: "M0 0H1", opacity: String(1 - i / TAIL_LINKS) }),
+  );
+  tail.append(...links);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
   let route: Route;
@@ -85,9 +103,14 @@ export function initCable(): void {
     for (const piece of lit) piece.el.classList.toggle("is-lit", piece.end <= at + 1);
     ports.forEach((port, i) => port.classList.toggle("is-on", route.ports[i]! <= at + 1));
     const p = pointAt(route, at);
-    const angle = speed < 0 ? p.angle + 180 : p.angle;
-    head.setAttribute("transform", `translate(${p.x} ${p.y}) rotate(${angle})`);
-    streak.setAttribute("transform", `scale(${Math.min(2.5, Math.abs(speed) / 1.2)} 1)`);
+    dot.setAttribute("transform", `translate(${p.x} ${p.y})`);
+    const reach = Math.sign(speed) * Math.min(TAIL_MAX, Math.abs(speed) * TAIL_PER_SPEED);
+    tailAt(route, at, reach, TAIL_LINKS).forEach(({ x, y, angle, length }, i) => {
+      links[i]!.setAttribute(
+        "transform",
+        `translate(${x} ${y}) rotate(${angle}) scale(${length} 1)`,
+      );
+    });
     head.classList.toggle("is-moving", Math.abs(speed) > 0.02);
   };
 
