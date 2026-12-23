@@ -12,15 +12,16 @@ test("the cable lights with the scroll, plugs in at the end, and goes back", asy
   await expect(page.locator("[data-cable]")).toHaveAttribute("data-ready", "");
   await expect(page.locator(lit)).toHaveCount(0);
 
-  const bands = await page.locator("main > .band").count();
-  await expect(page.locator(ports)).toHaveCount(bands);
+  // One port per section, and the socket the cable ends in.
+  const count = (await page.locator("main > .band").count()) + 1;
+  await expect(page.locator(ports)).toHaveCount(count);
 
   await page.locator("#work").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
   await expect.poll(() => page.locator(lit).count()).toBeGreaterThan(1);
-  expect(await page.locator(lit).count()).toBeLessThan(bands);
+  expect(await page.locator(lit).count()).toBeLessThan(count);
 
   await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
-  await expect(page.locator(lit)).toHaveCount(bands);
+  await expect(page.locator(lit)).toHaveCount(count);
 
   await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
   await expect(page.locator(lit)).toHaveCount(0);
@@ -70,8 +71,9 @@ test("a hit knocks websites out, and they come back by themselves", async ({ pag
 test("with reduced motion the cable is simply on", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const bands = await page.locator("main > .band").count();
-  await expect(page.locator(lit)).toHaveCount(bands);
+  // One port per section, and the socket the cable ends in.
+  const count = (await page.locator("main > .band").count()) + 1;
+  await expect(page.locator(lit)).toHaveCount(count);
   await expect(page.locator("[data-cable-head]")).toBeHidden();
   await expect(page.locator(".hero__sites")).toBeHidden();
 });

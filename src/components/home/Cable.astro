@@ -1,10 +1,13 @@
 ---
-// The page cable: an Ethernet cable down the edges of the home page, behind the content. Scrolling
+// The page cable: an Ethernet cable from edge to edge down the home page, behind the content. It is
+// also the line between the page's two surfaces: carbon on its left, void on its right. Scrolling
 // sends a light along it, each section's port comes on as the light arrives, and the plug seats in
-// the last one. Decorative: scripts/cable.ts draws it, so without JavaScript there is none.
+// the last one. Decorative: scripts/cable.ts draws it, so without JavaScript the sections
+// are plain bands.
 ---
 
 <svg class="cable" aria-hidden="true" focusable="false" data-cable>
+  <path class="cable__fill" data-cable-fill></path>
   <path class="cable__jacket" data-cable-jacket></path>
   <path class="cable__core" data-cable-core></path>
   <g data-cable-pieces></g>
@@ -48,6 +51,20 @@
 
   .cable:not([data-ready]) {
     visibility: hidden;
+  }
+
+  /* Once it is drawn, the cable replaces the bands' own colours and rules. */
+  main:has(> .cable[data-ready]) > .band,
+  body:has(.cable[data-ready]) > .site-footer {
+    border-top-color: transparent;
+  }
+
+  main:has(> .cable[data-ready]) > .band {
+    background: none;
+  }
+
+  .cable__fill {
+    fill: var(--color-carbon);
   }
 
   .cable__jacket {

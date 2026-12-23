@@ -1,9 +1,13 @@
 // Draws the page cable (Cable.astro) around the sections as they are laid out, and lights it as the
 // page scrolls. Only opacity and transforms change while scrolling; the page's scroll is never held.
-import { buildRoute, lengthAtY, pieces, pointAt, toPath, type Route } from "./cable-path";
+import { buildRoute, leftOf, lengthAtY, pieces, pointAt, toPath, type Route } from "./cable-path";
 
 const SVG = "http://www.w3.org/2000/svg";
 const PIECE = 48;
+/** Pixels per millisecond. */
+const SLOWEST = 0.4;
+/** How far above the footer the last crossing runs: the footer's colour rises to meet it. */
+const END_GAP = 32;
 
 const svgEl = (name: string, attrs: Record<string, string>): SVGElement => {
   const el = document.createElementNS(SVG, name);
@@ -18,10 +22,12 @@ const BURST = Array.from({ length: 10 }, (_, i) => {
 }).join("");
 
 function drawPort(x: number, y: number, scale: number, last: boolean): SVGElement {
-  const place = svgEl("g", { transform: `translate(${x} ${y}) scale(${scale})` });
+  // The cable reaches the last socket sideways, so that one is turned to face it.
+  const turn = last ? " rotate(-90)" : "";
+  const place = svgEl("g", { transform: `translate(${x} ${y}) scale(${scale})${turn}` });
   const port = svgEl("g", { class: "cable__port", "data-cable-port": "" });
   if (last) {
-    // The plug comes down into the last socket, drawn over it.
+    // The plug goes into the last socket, which is drawn over it.
     port.append(svgEl("path", { class: "cable__plug", d: "M-3 -16H3V-10H5V3H-5V-10H-3Z" }));
   }
   port.append(
@@ -38,17 +44,25 @@ function drawPort(x: number, y: number, scale: number, last: boolean): SVGElemen
 export function initCable(): void {
   const svg = document.querySelector<SVGSVGElement>("[data-cable]");
   const main = svg?.parentElement;
-  const hero = main?.querySelector<HTMLElement>("[data-hero]");
-  if (!svg || !main || !hero) return;
+  if (!svg || !main) return;
   const part = (name: string) => svg.querySelector<SVGElement>(`[data-cable-${name}]`)!;
-  const [jacket, core, pieceLayer, portLayer, head, streak] = [
+  const [fill, jacket, core, pieceLayer, portLayer, head, streak] = [
+    "fill",
     "jacket",
     "core",
     "pieces",
     "ports",
     "head",
     "streak",
-  ].map(part) as [SVGElement, SVGElement, SVGElement, SVGElement, SVGElement, SVGElement];
+  ].map(part) as [
+    SVGElement,
+    SVGElement,
+    SVGElement,
+    SVGElement,
+    SVGElement,
+    SVGElement,
+    SVGElement,
+  ];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
   let route: Route;
@@ -81,13 +95,15 @@ export function initCable(): void {
     const dt = Math.min(50, Math.max(1, now - then));
     then = now;
     const gap = target() - at;
-    if (Math.abs(gap) < 0.5) {
+    if (reduced.matches || Math.abs(gap) < 0.5) {
       at += gap;
       frame = 0;
       paint(0);
       return;
     }
-    const move = gap * (1 - Math.exp(-dt / 140));
+    // Easing alone would crawl the last few pixels: never slower than this, so the plug clicks home.
+    const least = Math.min(Math.abs(gap), dt * SLOWEST);
+    const move = Math.sign(gap) * Math.max(Math.abs(gap) * (1 - Math.exp(-dt / 140)), least);
     at += move;
     paint(move / dt);
     frame = requestAnimationFrame(tick);
@@ -118,9 +134,11 @@ export function initCable(): void {
     route = buildRoute(stops, {
       left: inset,
       right: width - inset,
-      start: hero.getBoundingClientRect().bottom - origin - 1,
+      end: main.offsetHeight - END_GAP,
+      corner: inset >= 40 ? 56 : 24,
       loop: inset >= 40 ? 18 : 0,
     });
+    fill.setAttribute("d", leftOf(route, width, main.offsetHeight));
     total = route.lengths.at(-1)!;
     at = share * total;
     const d = toPath(route.points);
